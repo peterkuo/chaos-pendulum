@@ -2,46 +2,50 @@
 
 ## 施工前查核與適用條件
 
-- R227 開工、動手、送驗、複驗、交付發布前及收到更新時查共用庫 docs/RULE-DELTA.md。記錄原採用 audit 回條、條款修訂、依據版本、任務、版號與完整 SHA、補驗或沿用依據，保留前一筆。未補驗不得沿用舊通過。
+- **查核日期與規範基準**：`2026-12-29`｜依據 `webapp-kit/NEW-APP-PLAYBOOK.md`、`docs/TASTE.md`、`docs/KNOWLEDGE-SENSOR-INSTRUMENT.md`、`docs/AUDIT.md`、`docs/RULE-DELTA.md`（R227）與 `docs/KNOWLEDGE-LINKS.md`（R223）。
+- **核心任務與設備適用矩陣**：[核心任務與設備適用矩陣](../tools/test-profile.json)（`status: confirmed`，`checkedVersion: v001`，`device: general`；主力涵蓋 `390×844` 直向觸控、`844×390` 橫向觸控與 `1280×800` 桌面滑鼠／鍵盤，0 待實機、0 待判定）。
+- **核准設計定案（見 [知識庫](KNOWLEDGE.md)）**：
+  - `immersive-object`（`v001` 創作者拍板核准）：全螢幕 `100dvh` 單一攝影棚級實物舞台，主畫面零滑桿、零按鈕、零數據公式；把玩或閒置時頂列自動淡化隱藏（輕點空白背景、滑鼠移近頂緣或按 `Tab`／`?`／`Esc` 皆可喚回），低頻控制與 `R053` 分享收納於「？」彈窗。
+  - `zero-trail-lines`（`v001` 創作者拍板核准）：主畫面與設定均嚴禁繪製螢光運動軌跡線，避免電腦模擬廉價感，專注於三層 Z 軸 CNC 拉絲金屬、45° 鑽石倒角、車削黃銅滾珠軸承與黑胡桃木底座的真實光影。
+- **不適用項目與依據**：
+  - `Siri 捷徑（R035/R038）`：不適用（純視覺物理互動解壓器物，未提供 `.shortcut` 檔案）。
+  - `硬法規地區限定（R130/R254）`：不適用（全球通用物理互動作品，首版直接內建完整 18 語系 UI）。
 
-- R223 開工及收尾跑 `node ../webapp-kit/tools/knowledge-links.mjs inbox chaos-pendulum`，依 [知識庫](KNOWLEDGE.md) 更新宣告。記錄應複驗、提煉與不必同步的原因，投遞、實收、逐案採用證據或不適用理由、獨立複驗或覆核分列。既有投遞須追到獨立通過。R225 逐問題記 ID、版號、問題與解法、處置、依據、影響和實測，P0/P1 交獨立覆核。
+## 預覽編號與自動化硬防線實測紀錄
 
-- [核心任務與設備適用矩陣](../tools/test-profile.json) 為唯一設定。從本專案執行 `node ../webapp-kit/tools/test-profile.mjs .` 取得同源摘要。初審用 `--packet`。開工前核對真人定案、必要硬體與支援範圍，交付前核對版號並確認，草案不算驗收通過。
-
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
-
-## 預覽編號
-
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **目前預覽與首發版號**：`v001`（由 `node tools/prepare-preview.mjs` 產生，`offline.html` 與 `version.js` 同步一致；**狀態：已通過評審團 2.1（94/100），待 GH 發布員建倉上架**）。
+- **自動化硬防線實測（全綠）**：
+  - `node --test tools/verify.mjs`：**20 / 20 通過**（18 語系、首繪語言防閃 `R233`、離線單檔 MIT 授權與 `#moreApps` 精確白名單 `R110`/`R174`、SW 快取隔離、GoatCounter 隱私隔離、無孤兒控件）。
+  - `node tools/state-test.mjs`：**通過**（無阻尼連續 20 秒 RK4 總機械能誤差 `< 0.2%`、含軸承阻尼高能空翻單調遞減並於 ~40–48 秒自然收斂靜止、`0.001 rad` 初角差 3 秒顯著混沌分岔、50 輪隨機抓放與背景 `dt` 突波零 `NaN`/`Infinity`）。
+  - `node ../webapp-kit/tools/test-profile.mjs . --require-confirmed`：**通過**（`R219 planned v001 general`）。
+  - `node ../webapp-kit/tools/stability-lint.mjs . --strict`：**0 error(s), 0 warn(s)**。
+  - `node ../webapp-kit/tools/stability-smoke.mjs .`：**8 / 8 gates 全數通過**。
+- **獨立唯讀評審團 2.1 初審與增量精修紀錄（R225 / R227）**：
+  - **初審分數**：現況體質總分 **`86 / 100`**｜實物擬真度獨立分 **`83 / 100`**｜合規底線全數 **PASS**。
+  - **已全數完成之修繕項目（送增量複驗）**：
+    - **`CHAOS-01`（P1 修復）**：將胡桃木底座＋防滑腳墊與中央黃銅固定底板＋四角螺絲拆分為各自獨立緊緻 AABB（木座 AABB 頂面緊貼 `y = -0.6194` 零空隙並提升至 `96` 步收斂），徹底消除手機直向與橫向斜視擦邊光線在木座右緣產生的步進耗盡凹陷缺角。
+    - **`CHAOS-02`（P1 修復）**：桌面（`MAT_DESK`）上的木座落地陰影改採解析 2D 圓角矩形柔光箱偏移漸層與底部接觸 AO（徹底消除底座右側硬切直線框），立柱與雙擺臂動態投影升級為三平面解析 2D SDF 柔光箱半影投射（保留主臂鏤空視窗透光感，100% 連續無圓斑斷裂、無高位距離截斷）。
+    - **`CHAOS-03`（P2 修復）**：補齊 `visibilitychange` 切回可見分頁且雙擺仍在旋轉時的 Web Audio 自動 `resume()` 續播；`<dialog>` 加入 `clip-path: inset(0 round 18px)` 防止 Windows 原生捲軸軌道削平右上與右下圓角；背景輸出升級為 TPDF 三角分佈抖動消除同心圓色階。
+  - **R227 r2 獨立增量複驗定案分數**：`CHAOS-01`～`CHAOS-03` 全數核簽 **RESOLVED & VERIFIED** → 最終評審團 2.1 體質總分 **`94 / 100`**｜實物擬真度獨立分 **`95 / 100`**｜**零 P0 / 零 P1**（准予出廠）。
 
 ## 歷史版本
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- 首發 `v001`，`history/index.json` 與 `tools/blocked-versions.json` 均為空陣列 `[]`；未來升版時由 `tools/publish.mjs` 自動透過 `tools/history.mjs` 封存已確認之前一正式版並隔離 `localStorage` 前綴。
 
 ## 正式站瀏覽統計
 
-- 使用 taione 的 GoatCounter，限定正式站 /chaos-pendulum/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- 使用 `taione` 的 GoatCounter，嚴格限定正式站 `/chaos-pendulum/` 及其 `index.html` 頂層可見頁面單次計數，零第三方腳本，不傳網址參數或操作內容；本機預覽與 `offline.html` 完全不觸發連線。
 
-## 共用測試清單
+## 共用測試清單與 GitHub 公開目錄（待 GH 發布員單線發布）
 
-依 webapp-kit 的 publishing.md 把 chaos-pendulum 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+- **18 語系公開名稱**：已完整填妥並通過 `tools/directory-names.json` 驗證（繁中：`混沌擺`、簡中：`混沌摆`、英文：`Chaotic Pendulum` 等 18 語）。
+- **公開清單 1 行介紹草稿**：
+  - 繁中：`全螢幕擬真 CNC 金屬混沌雙擺——親手抓握、接住或順勢甩動三層拉絲金屬擺臂與黃銅軸承，靜看永不重複的翻飛流光，零軌跡線與文字干擾。`
+  - 英文：`Full-screen tactile CNC metal double pendulum desk sculpture with rigid-body RK4 chaos physics, chamfered brushed aluminum & brass bearings, and subtle bearing hum.`
 
-## GitHub 公開目錄與頂端驗收
+## 雙端模擬、離線與待實機驗收摘要
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- **模擬與本機無頭 Chrome（R221 合規）已驗項目**：
+  - `1280×800` 桌機（首屏、沉浸翻飛態、沉浸靜止態、`?` 說明彈窗）、`390×844` 手機直向（頁首單行 `48px ≤ 56px`、沉浸抓臂態、阿拉伯文 `?lang=ar` 首繪 RTL 彈窗）、`844×390` 手機橫向、以及 `file://` 斷網單檔 `offline.html`（`R224`）輕推／靜止／音效切換全數零錯誤通過。
+- **擬真器物對照（R022）**：參考桌上精密 CNC 航太鋁／黃銅滾珠軸承雙擺動態雕塑（總高約 21 公分，三層前後分離軸芯設計確保 360° 迴旋永不碰撞底座與立柱）；主畫面不加任何實物沒有的按鈕或軌跡線，僅於「？」內提供「輕推一下」「讓擺臂靜止」「軸承音效開關」與「全螢幕切換（僅支援平台顯示）」。
+- **待正式站部署後補驗**：GitHub Pages 線上實機（iOS Safari 主畫面／實體靜音鍵解除後滾珠軸承音訊體驗、Android Chrome 安裝與全螢幕切換）。

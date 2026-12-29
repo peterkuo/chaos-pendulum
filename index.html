@@ -4,12 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="chaos-pendulum — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#c7c1b7">
+  <meta name="description" content="Chaotic Pendulum — a tactile full-screen CNC metal double pendulum desk sculpture with precision ball-bearing physics, brushed chamfer reflections, and subtle bearing hum.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="chaos-pendulum">
-  <meta property="og:description" content="chaos-pendulum — a simple offline counter for phones, tablets and desktops.">
-  <title>chaos-pendulum</title>
+  <meta property="og:title" content="Chaotic Pendulum">
+  <meta property="og:description" content="Chaotic Pendulum — a tactile full-screen CNC metal double pendulum desk sculpture with precision ball-bearing physics, brushed chamfer reflections, and subtle bearing hum.">
+  <title>Chaotic Pendulum</title>
+  <script>
+    (() => {
+      const titles = {
+        en: 'Chaotic Pendulum', 'zh-TW': '\u6df7\u6c8c\u64fa', 'zh-CN': '\u6df7\u6c8c\u6446',
+        ja: '\u30ab\u30aa\u30b9\u632f\u308a\u5b50', ko: '\uce74\uc624\uc2a4 \uc9c4\uc790',
+        es: 'P\u00e9ndulo Ca\u00f3tico', pt: 'P\u00eandulo Ca\u00f3tico', fr: 'Pendule Chaotique',
+        de: 'Chaospendel', it: 'Pendolo Caotico', ru: '\u0425\u0430\u043e\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043c\u0430\u044f\u0442\u043d\u0438\u043a',
+        tr: 'Kaotik Sarka\u00e7', ar: '\u0627\u0644\u0628\u0646\u062f\u0648\u0644 \u0627\u0644\u0641\u0648\u0636\u0648\u064a',
+        hi: '\u0905\u0930\u093e\u091c\u0915 \u0932\u094b\u0932\u0915',
+        bn: '\u09ac\u09bf\u09b6\u09c3\u0999\u09cd\u0996\u09b2 \u09a6\u09cb\u09b2\u0995',
+        id: 'Bandul Kaotik', vi: 'Con l\u1eafc H\u1ed7n lo\u1ea1n', th: '\u0e25\u0e39\u0e01\u0e15\u0e38\u0e49\u0e21\u0e42\u0e01\u0e25\u0e32\u0e2b\u0e25'
+      };
+      const match = tag => {
+        if (!tag || typeof tag !== 'string') return '';
+        const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+        if (base === 'zh') {
+          if (parts.includes('hant')) return 'zh-TW';
+          if (parts.includes('hans')) return 'zh-CN';
+          return parts.some(p => p === 'tw' || p === 'hk' || p === 'mo') ? 'zh-TW' : 'zh-CN';
+        }
+        return Object.prototype.hasOwnProperty.call(titles, base) ? base : '';
+      };
+      let code = '';
+      try { code = match(new URLSearchParams(location.search).get('lang')); } catch {}
+      if (!code) {
+        try { code = match(localStorage.getItem('chaos-pendulum.language')); } catch {}
+      }
+      if (!code) {
+        try {
+          const primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          code = match(primary);
+        } catch {}
+      }
+      code = code || 'en';
+      document.documentElement.lang = code;
+      document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.dataset.bootTitle = titles[code] || titles.en;
+      document.title = titles[code] || titles.en;
+    })();
+  </script>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -24,24 +64,82 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">chaos-pendulum</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main id="viewport">
+    <canvas id="stage" role="img" aria-label="Chaotic Pendulum"></canvas>
+    <p id="srStageDesc" class="sr-only" data-text="stageAria">Chaotic Pendulum interactive CNC metal double pendulum. Grab, drag, or flick either arm and release.</p>
+    <header id="chrome">
+      <div class="brand-cluster">
+        <strong id="appTitle" data-text="title">Chaotic Pendulum</strong>
+        <script>
+          (() => {
+            const t = document.documentElement.dataset.bootTitle;
+            if (t) document.getElementById('appTitle').textContent = t;
+          })();
+        </script>
+        <span class="meta-line" dir="ltr"><small id="version">v001</small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+    <noscript>
+      <p class="noscript-card">Chaotic Pendulum requires JavaScript and WebGL or Canvas to simulate precision double-pendulum mechanics and metal reflections.</p>
+    </noscript>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <div class="dialog-title-wrap">
+        <h2 id="guide" data-text="help">Help</h2>
+        <span class="dialog-meta" dir="ltr"><span id="dialogVersion">v001</span> by TaiOne</span>
+      </div>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <div class="control-list">
+      <button id="spinBtn" class="control-btn" type="button">
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+            <path d="M20 4v4h-4"></path>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+          <span data-text="spinAction">Give a spin</span>
+        </span>
+      </button>
+      <button id="calmBtn" class="control-btn" type="button">
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="5" r="2"></circle>
+            <path d="M12 7v6m0 4v3"></path>
+            <circle cx="12" cy="15" r="2"></circle>
+            <path d="M7 21h10"></path>
+          </svg>
+          <span data-text="calmAction">Rest pendulum</span>
+        </span>
+      </button>
+      <button id="soundBtn" class="control-btn" type="button" aria-pressed="true">
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6.5 9H3v6h3.5L11 19V5z"></path>
+            <path id="soundWave1" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path id="soundWave2" d="M18.5 6a8.5 8.5 0 0 1 0 12"></path>
+            <path id="soundSlash" d="M16 9l5 6M21 9l-5 6" hidden></path>
+          </svg>
+          <span data-text="soundLabel">Bearing sound</span>
+        </span>
+        <span id="soundState" class="state-pill" data-text="soundOn">On</span>
+      </button>
+      <button id="fullscreenBtn" class="control-btn" type="button" hidden>
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span id="fullscreenLabel" data-text="fullscreenEnter">Full screen</span>
+        </span>
+      </button>
+    </div>
+    <section class="guide-box">
+      <h3 data-text="guideTitle">How to interact</h3>
+      <p data-text="guideBody">Grab the outer arm, brass joint, or counterweight to position or catch the pendulum mid-flight, or flick and release for continuous chaotic flips. Tap empty space anytime to show or hide the top bar.</p>
+      <p class="guide-note" data-text="audioHint">On phones and tablets, turn off Silent mode to hear the subtle ball-bearing spin. Keys: 1–3 or Enter spin, Space rests, M toggles sound.</p>
+    </section>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
