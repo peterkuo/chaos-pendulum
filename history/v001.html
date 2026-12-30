@@ -1,0 +1,3831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#c7c1b7">
+  <meta name="description" content="Chaotic Pendulum — a tactile full-screen CNC metal double pendulum desk sculpture with precision ball-bearing physics, brushed chamfer reflections, and subtle bearing hum.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chaotic Pendulum">
+  <meta property="og:description" content="Chaotic Pendulum — a tactile full-screen CNC metal double pendulum desk sculpture with precision ball-bearing physics, brushed chamfer reflections, and subtle bearing hum.">
+  <title>Chaotic Pendulum</title>
+  <script>
+    (() => {
+      const titles = {
+        en: 'Chaotic Pendulum', 'zh-TW': '\u6df7\u6c8c\u64fa', 'zh-CN': '\u6df7\u6c8c\u6446',
+        ja: '\u30ab\u30aa\u30b9\u632f\u308a\u5b50', ko: '\uce74\uc624\uc2a4 \uc9c4\uc790',
+        es: 'P\u00e9ndulo Ca\u00f3tico', pt: 'P\u00eandulo Ca\u00f3tico', fr: 'Pendule Chaotique',
+        de: 'Chaospendel', it: 'Pendolo Caotico', ru: '\u0425\u0430\u043e\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043c\u0430\u044f\u0442\u043d\u0438\u043a',
+        tr: 'Kaotik Sarka\u00e7', ar: '\u0627\u0644\u0628\u0646\u062f\u0648\u0644 \u0627\u0644\u0641\u0648\u0636\u0648\u064a',
+        hi: '\u0905\u0930\u093e\u091c\u0915 \u0932\u094b\u0932\u0915',
+        bn: '\u09ac\u09bf\u09b6\u09c3\u0999\u09cd\u0996\u09b2 \u09a6\u09cb\u09b2\u0995',
+        id: 'Bandul Kaotik', vi: 'Con l\u1eafc H\u1ed7n lo\u1ea1n', th: '\u0e25\u0e39\u0e01\u0e15\u0e38\u0e49\u0e21\u0e42\u0e01\u0e25\u0e32\u0e2b\u0e25'
+      };
+      const match = tag => {
+        if (!tag || typeof tag !== 'string') return '';
+        const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+        if (base === 'zh') {
+          if (parts.includes('hant')) return 'zh-TW';
+          if (parts.includes('hans')) return 'zh-CN';
+          return parts.some(p => p === 'tw' || p === 'hk' || p === 'mo') ? 'zh-TW' : 'zh-CN';
+        }
+        return Object.prototype.hasOwnProperty.call(titles, base) ? base : '';
+      };
+      let code = '';
+      try { code = match(new URLSearchParams(location.search).get('lang')); } catch {}
+      if (!code) {
+        try { code = match(localStorage.getItem('archive:chaos-pendulum:v001:' + 'chaos-pendulum.language')); } catch {}
+      }
+      if (!code) {
+        try {
+          const primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          code = match(primary);
+        } catch {}
+      }
+      code = code || 'en';
+      document.documentElement.lang = code;
+      document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.dataset.bootTitle = titles[code] || titles.en;
+      document.title = titles[code] || titles.en;
+    })();
+  </script>
+  <style>
+:root {
+  --bg: #c7c1b7;
+  --surface: #faf8f3;
+  --ink: #1e211f;
+  --ink-muted: #393d3a;
+  --accent: #2f4b3f;
+  --line: #e2dfd7;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 18px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(14px, 2.4svh, 26px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 10px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  overscroll-behavior: none;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#stage.is-dragging {
+  cursor: grabbing;
+}
+
+#chrome {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  left: 0;
+  right: 0;
+  z-index: 4;
+  padding: 2px max(14px, env(safe-area-inset-right, 0px)) 2px max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .36s ease, visibility 0s linear 0s;
+}
+#chrome.is-immersive {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .36s ease, visibility 0s linear .36s;
+}
+#chrome.is-immersive * {
+  pointer-events: none !important;
+}
+
+.brand-cluster {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+#appTitle {
+  font-size: .96rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.meta-line {
+  display: inline;
+  flex: 0 0 auto;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.meta-line small {
+  font-size: inherit;
+}
+
+#help {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(30, 33, 31, 0.14);
+  border-radius: 999px;
+  background: rgba(250, 248, 243, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink);
+  font: 600 1rem/1 system-ui, sans-serif;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .16s ease, transform .12s ease;
+}
+#help:hover {
+  background: rgba(250, 248, 243, 0.82);
+}
+
+.noscript-card {
+  position: fixed;
+  inset: auto 16px 24px;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  font-size: .95rem;
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 46px;
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: var(--line);
+  color: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active { filter: brightness(.91); }
+:focus-visible { outline: 3px solid #245c4b; outline-offset: 2px; }
+
+dialog {
+  color: var(--ink);
+  width: min(92vw, 27rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid rgba(30, 33, 31, 0.08);
+  border-radius: 18px;
+  clip-path: inset(0 round 18px);
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+}
+dialog::backdrop {
+  background: rgba(24, 26, 25, 0.34);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dialog-title-wrap {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.dialog-meta {
+  display: inline;
+  font-size: .82rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+h2 { margin: 0; font-size: 1.2rem; }
+h3 { margin: .9rem 0 .25rem; font-size: .98rem; }
+p { margin-top: .25rem; }
+
+.control-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.control-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #efede6;
+  border: 1px solid rgba(30, 33, 31, 0.06);
+  text-align: start;
+  font-weight: 500;
+}
+.control-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.icon-svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.state-pill {
+  flex: 0 0 auto;
+  font-size: .85rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+#soundBtn[aria-pressed="false"] .state-pill {
+  background: #cfccc2;
+  color: var(--ink);
+}
+
+.guide-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f2f0e9;
+  font-size: .92rem;
+}
+.guide-box h3 {
+  margin-top: 0;
+}
+.guide-box p {
+  margin-bottom: 0;
+  color: var(--ink-muted);
+}
+.guide-box .guide-note {
+  margin-top: .5rem;
+  font-size: .85rem;
+}
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: .95rem;
+}
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row #language {
+  flex: 1 1 auto;
+  min-width: min(7.4rem, 100%);
+  max-width: 100%;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: .75rem;
+  background: var(--line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  margin-top: .75rem;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--line);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem; }
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid #d4d1c7;
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid #d4d1c7;
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--line);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: .72; }
+
+footer {
+  border-top: 1px solid #d4d1c7;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: .92rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#toast {
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
+#toast:popover-open, #toast.show {
+  display: block;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main id="viewport">
+    <canvas id="stage" role="img" aria-label="Chaotic Pendulum"></canvas>
+    <p id="srStageDesc" class="sr-only" data-text="stageAria">Chaotic Pendulum interactive CNC metal double pendulum. Grab, drag, or flick either arm and release.</p>
+    <header id="chrome">
+      <div class="brand-cluster">
+        <strong id="appTitle" data-text="title">Chaotic Pendulum</strong>
+        <script>
+          (() => {
+            const t = document.documentElement.dataset.bootTitle;
+            if (t) document.getElementById('appTitle').textContent = t;
+          })();
+        </script>
+        <span class="meta-line" dir="ltr"><small id="version">v001</small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+    <noscript>
+      <p class="noscript-card">Chaotic Pendulum requires JavaScript and WebGL or Canvas to simulate precision double-pendulum mechanics and metal reflections.</p>
+    </noscript>
+  </main>
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <div class="dialog-title-wrap">
+        <h2 id="guide" data-text="help">Help</h2>
+        <span class="dialog-meta" dir="ltr"><span id="dialogVersion">v001</span> by TaiOne</span>
+      </div>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="control-list">
+      <button id="spinBtn" class="control-btn" type="button">
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+            <path d="M20 4v4h-4"></path>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+          <span data-text="spinAction">Give a spin</span>
+        </span>
+      </button>
+      <button id="calmBtn" class="control-btn" type="button">
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="5" r="2"></circle>
+            <path d="M12 7v6m0 4v3"></path>
+            <circle cx="12" cy="15" r="2"></circle>
+            <path d="M7 21h10"></path>
+          </svg>
+          <span data-text="calmAction">Rest pendulum</span>
+        </span>
+      </button>
+      <button id="soundBtn" class="control-btn" type="button" aria-pressed="true">
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6.5 9H3v6h3.5L11 19V5z"></path>
+            <path id="soundWave1" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path id="soundWave2" d="M18.5 6a8.5 8.5 0 0 1 0 12"></path>
+            <path id="soundSlash" d="M16 9l5 6M21 9l-5 6" hidden></path>
+          </svg>
+          <span data-text="soundLabel">Bearing sound</span>
+        </span>
+        <span id="soundState" class="state-pill" data-text="soundOn">On</span>
+      </button>
+      <button id="fullscreenBtn" class="control-btn" type="button" hidden>
+        <span class="control-lead">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span id="fullscreenLabel" data-text="fullscreenEnter">Full screen</span>
+        </span>
+      </button>
+    </div>
+    <section class="guide-box">
+      <h3 data-text="guideTitle">How to interact</h3>
+      <p data-text="guideBody">Grab the outer arm, brass joint, or counterweight to position or catch the pendulum mid-flight, or flick and release for continuous chaotic flips. Tap empty space anytime to show or hide the top bar.</p>
+      <p class="guide-note" data-text="audioHint">On phones and tablets, turn off Silent mode to hear the subtle ball-bearing spin. Keys: 1–3 or Enter spin, Space rests, M toggles sound.</p>
+    </section>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <button id="share" type="button" data-text="share">Share</button>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=chaos-pendulum&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "title": "Chaotic Pendulum",
+    "stageAria": "Chaotic Pendulum interactive CNC metal double pendulum. Grab, drag, or flick either arm and release.",
+    "spinAction": "Give a spin",
+    "calmAction": "Rest pendulum",
+    "calmDone": "Pendulum at rest",
+    "soundLabel": "Bearing sound",
+    "soundOn": "On",
+    "soundOff": "Muted",
+    "soundToastOn": "Bearing sound on",
+    "soundToastOff": "Bearing sound muted",
+    "fullscreenEnter": "Full screen",
+    "fullscreenExit": "Exit full screen",
+    "guideTitle": "How to interact",
+    "guideBody": "Grab the outer arm, brass joint, or counterweight to position or catch the pendulum mid-flight, or flick and release for continuous chaotic flips. Tap empty space anytime to show or hide the top bar.",
+    "audioHint": "On phones and tablets, turn off Silent mode to hear the subtle ball-bearing spin. Keys: 1–3 or Enter spin, Space rests, M toggles sound.",
+    "shareText": "Chaotic Pendulum — flick a precision CNC metal double pendulum and watch pure deterministic chaos unfold."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "share": "分享",
+    "shareCopied": "已複製連結。",
+    "shareFailed": "無法分享或複製連結。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "title": "混沌擺",
+    "stageAria": "混沌擺互動金屬雙擺舞台。直接按住、拖曳或甩動任一擺臂放手即可把玩。",
+    "spinAction": "輕推一下",
+    "calmAction": "讓擺臂靜止",
+    "calmDone": "擺臂已靜止",
+    "soundLabel": "軸承音效",
+    "soundOn": "開啟",
+    "soundOff": "靜音",
+    "soundToastOn": "已開啟精密軸承旋轉聲",
+    "soundToastOff": "已切換為靜音",
+    "fullscreenEnter": "全螢幕沉浸",
+    "fullscreenExit": "退出全螢幕",
+    "guideTitle": "把玩方式",
+    "guideBody": "直接按住副擺臂、黃銅關節或主臂配重即可自由擺位，也能在高速翻飛時伸手接住；順勢一甩放手即可展開連續空翻。輕點空白背景可隨時喚回或隱藏頂列。",
+    "audioHint": "手機與平板請關閉實體靜音鍵以聽見細緻滾珠軸承聲。鍵盤：1–3 或 Enter 甩動、空白鍵靜止、M 切換靜音。",
+    "shareText": "混沌擺 — 親手撥動精密金屬雙擺，靜看永不重複的翻飛流光與機械慣性。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "share": "分享",
+    "shareCopied": "已复制链接。",
+    "shareFailed": "无法分享或复制链接。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "title": "混沌摆",
+    "stageAria": "混沌摆互动金属双摆舞台。直接按住、拖拽或甩动任一摆臂松手即可把玩。",
+    "spinAction": "轻推一下",
+    "calmAction": "让摆臂静止",
+    "calmDone": "摆臂已静止",
+    "soundLabel": "轴承音效",
+    "soundOn": "开启",
+    "soundOff": "静音",
+    "soundToastOn": "已开启精密轴承旋转声",
+    "soundToastOff": "已切换为静音",
+    "fullscreenEnter": "全屏沉浸",
+    "fullscreenExit": "退出全屏",
+    "guideTitle": "把玩方式",
+    "guideBody": "直接按住副摆臂、黄铜关节或主臂配重即可自由摆位，也能在高速翻飞时伸手接住；顺势一甩松手即可展开连续空翻。轻点空白处可随时唤回或隐藏顶栏。",
+    "audioHint": "手机与平板请关闭实体静音键以听见细致滚珠轴承声。键盘：1–3 或 Enter 甩动、空格键静止、M 切换静音。",
+    "shareText": "混沌摆 — 亲手拨动精密金属双摆，静看永不重复的翻飞流光与机械惯性。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開きます）",
+    "share": "共有",
+    "shareCopied": "リンクをコピーしました。",
+    "shareFailed": "リンクを共有またはコピーできませんでした。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "title": "カオス振り子",
+    "stageAria": "カオス振り子。金属アームをつかんで動かすか、弾いて離すと回転します。",
+    "spinAction": "軽く弾く",
+    "calmAction": "振り子を静止",
+    "calmDone": "静止しました",
+    "soundLabel": "ベアリング音",
+    "soundOn": "オン",
+    "soundOff": "消音",
+    "soundToastOn": "ベアリング音をオンにしました",
+    "soundToastOff": "消音にしました",
+    "fullscreenEnter": "全画面表示",
+    "fullscreenExit": "全画面を終了",
+    "guideTitle": "遊び方",
+    "guideBody": "先端アームや真鍮ジョイントをつかんで角度を決めるか、回転中に手で受け止められます。勢いよく払って離すと予測不能な連続宙返りが始まります。余白をタップすると上部バーの表示・非表示を切り替えられます。",
+    "audioHint": "スマートフォンではマナーモードを解除すると精密ベアリングの回転音が聞こえます。キー操作：1〜3・Enterで回転、Spaceで静止、Mで消音。",
+    "shareText": "カオス振り子 — 削り出し金属の二重振り子を弾き、二度と繰り返さない回転と光の反射を眺める卓上オブジェ。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
+    "share": "공유",
+    "shareCopied": "링크를 복사했습니다.",
+    "shareFailed": "링크를 공유하거나 복사할 수 없습니다.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "title": "카오스 진자",
+    "stageAria": "카오스 진자 인터랙티브 금속 이중 진자. 진자 팔을 잡고 끌거나 튕겨서 놓으세요.",
+    "spinAction": "가볍게 돌리기",
+    "calmAction": "진자 멈추기",
+    "calmDone": "진자가 멈췄습니다",
+    "soundLabel": "베어링 사운드",
+    "soundOn": "켜짐",
+    "soundOff": "음소거",
+    "soundToastOn": "베어링 사운드 켜짐",
+    "soundToastOff": "베어링 사운드 음소거됨",
+    "fullscreenEnter": "전체 화면",
+    "fullscreenExit": "전체 화면 종료",
+    "guideTitle": "조작 방법",
+    "guideBody": "바깥쪽 팔, 황동 관절 또는 균형추를 잡아 원하는 각도로 놓거나 회전 중에 손으로 잡아 멈출 수 있습니다. 가볍게 튕겨 놓으면 예측할 수 없는 연속 회전이 펼쳐집니다. 빈 공간을 탭하면 상단 바를 표시하거나 숨깁니다.",
+    "audioHint": "휴대폰과 태블릿에서는 무음 모드를 해제해야 정밀 볼베어링 회전음이 들립니다. 키보드: 1–3 또는 Enter 회전, Space 정지, M 음소거.",
+    "shareText": "카오스 진자 — 정밀 가공 금속 이중 진자를 튕겨 매 순간 달라지는 카오스 궤적을 감상하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "share": "Compartir",
+    "shareCopied": "Enlace copiado.",
+    "shareFailed": "No se pudo compartir ni copiar el enlace.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "title": "Péndulo Caótico",
+    "stageAria": "Péndulo Caótico doble de metal mecanizado. Sujeta, arrastra o impulsa cualquiera de los brazos y suéltalo.",
+    "spinAction": "Dar un impulso",
+    "calmAction": "Detener el péndulo",
+    "calmDone": "Péndulo en reposo",
+    "soundLabel": "Sonido del rodamiento",
+    "soundOn": "Activado",
+    "soundOff": "Silencio",
+    "soundToastOn": "Sonido del rodamiento activado",
+    "soundToastOff": "Sonido silenciado",
+    "fullscreenEnter": "Pantalla completa",
+    "fullscreenExit": "Salir de pantalla completa",
+    "guideTitle": "Cómo interactuar",
+    "guideBody": "Sujeta el brazo exterior, la articulación de latón o el contrapeso para colocarlo o atraparlo en pleno giro, o lánzalo con un gesto para provocar giros caóticos continuos. Toca el fondo vacío para mostrar u ocultar la barra superior.",
+    "audioHint": "En móviles y tabletas, desactiva el modo silencio para oír el giro del rodamiento. Teclas: 1–3 o Enter impulsar, Espacio detener, M sonido.",
+    "shareText": "Péndulo Caótico — impulsa un péndulo doble de metal mecanizado y contempla el caos puro en movimiento."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
+    "share": "Compartilhar",
+    "shareCopied": "Link copiado.",
+    "shareFailed": "Não foi possível compartilhar ou copiar o link.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "title": "Pêndulo Caótico",
+    "stageAria": "Pêndulo Caótico duplo de metal usinado. Segure, arraste ou impulsione qualquer braço e solte.",
+    "spinAction": "Dar um impulso",
+    "calmAction": "Parar o pêndulo",
+    "calmDone": "Pêndulo em repouso",
+    "soundLabel": "Som do rolamento",
+    "soundOn": "Ativado",
+    "soundOff": "Mudo",
+    "soundToastOn": "Som do rolamento ativado",
+    "soundToastOff": "Som silenciado",
+    "fullscreenEnter": "Tela cheia",
+    "fullscreenExit": "Sair da tela cheia",
+    "guideTitle": "Como interagir",
+    "guideBody": "Segure o braço externo, a junta de latão ou o contrapeso para posicionar ou segurar o pêndulo em pleno giro, ou lance com o dedo para ver piruetas caóticas contínuas. Toque no fundo vazio para mostrar ou ocultar a barra superior.",
+    "audioHint": "No celular ou tablet, desative o modo silencioso para ouvir o giro suave do rolamento. Teclas: 1–3 ou Enter girar, Espaço parar, M som.",
+    "shareText": "Pêndulo Caótico — impulsione um pêndulo duplo de metal usinado e observe o movimento caótico puro."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "moreApps": "Plus d’apps de TaiOne ↗",
+    "moreAppsAria": "Plus d’apps de TaiOne (s’ouvre dans un nouvel onglet)",
+    "share": "Partager",
+    "shareCopied": "Lien copié.",
+    "shareFailed": "Impossible de partager ou de copier le lien.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "title": "Pendule Chaotique",
+    "stageAria": "Pendule Chaotique double en métal usiné. Saisissez, déplacez ou lancez l’un des bras puis relâchez.",
+    "spinAction": "Lancer une rotation",
+    "calmAction": "Immobiliser le pendule",
+    "calmDone": "Pendule au repos",
+    "soundLabel": "Son du roulement",
+    "soundOn": "Activé",
+    "soundOff": "Muet",
+    "soundToastOn": "Son du roulement activé",
+    "soundToastOff": "Son coupé",
+    "fullscreenEnter": "Plein écran",
+    "fullscreenExit": "Quitter le plein écran",
+    "guideTitle": "Comment manipuler",
+    "guideBody": "Saisissez le bras extérieur, l’axe en laiton ou le contrepoids pour l’orienter ou l’attraper en plein vol, ou lancez-le d’un geste vif pour déclencher des retournements chaotiques. Touchez le fond pour afficher ou masquer la barre supérieure.",
+    "audioHint": "Sur mobile, désactivez le mode silencieux pour entendre le murmure du roulement à billes. Clavier : 1–3 ou Entrée lancer, Espace arrêter, M son.",
+    "shareText": "Pendule Chaotique — lancez un double pendule en métal brossé et observez une mécanique chaotique hypnotique."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "share": "Teilen",
+    "shareCopied": "Link kopiert.",
+    "shareFailed": "Link konnte nicht geteilt oder kopiert werden.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "title": "Chaospendel",
+    "stageAria": "Interaktives CNC-Metall-Doppelpendel. Greife, ziehe oder schnippe einen Pendelarm und lass ihn los.",
+    "spinAction": "Schwung geben",
+    "calmAction": "Pendel beruhigen",
+    "calmDone": "Pendel im Ruhezustand",
+    "soundLabel": "Kugellagerklang",
+    "soundOn": "An",
+    "soundOff": "Stumm",
+    "soundToastOn": "Kugellagerklang aktiviert",
+    "soundToastOff": "Stummgeschaltet",
+    "fullscreenEnter": "Vollbild",
+    "fullscreenExit": "Vollbild beenden",
+    "guideTitle": "Bedienung",
+    "guideBody": "Greife den äußeren Arm, das Messinggelenk oder das Gegengewicht, um das Pendel auszurichten oder mitten im Schwung aufzufangen, oder schnippe es für chaotische Überschläge an. Ein Tipp ins Leere blendet die Kopfleiste ein oder aus.",
+    "audioHint": "Auf Smartphones den Stummmodus ausschalten, um das feine Kugellagersurren zu hören. Tasten: 1–3 oder Enter Schwung, Leertaste Ruhe, M Ton.",
+    "shareText": "Chaospendel — schnippe ein präzises CNC-Doppelpendel aus gebürstetem Metall an und erlebe echtes deterministisches Chaos."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "share": "Condividi",
+    "shareCopied": "Link copiato.",
+    "shareFailed": "Impossibile condividere o copiare il link.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "title": "Pendolo Caotico",
+    "stageAria": "Pendolo Caotico doppio in metallo lavorato CNC. Afferra, trascina o lancia un braccio e rilascialo.",
+    "spinAction": "Dai una spinta",
+    "calmAction": "Ferma il pendolo",
+    "calmDone": "Pendolo fermo",
+    "soundLabel": "Suono del cuscinetto",
+    "soundOn": "Attivo",
+    "soundOff": "Muto",
+    "soundToastOn": "Suono del cuscinetto attivo",
+    "soundToastOff": "Audio disattivato",
+    "fullscreenEnter": "Schermo intero",
+    "fullscreenExit": "Esci da schermo intero",
+    "guideTitle": "Come interagire",
+    "guideBody": "Afferra il braccio esterno, lo snodo in ottone o il contrappeso per posizionarlo o bloccarlo al volo, oppure lancialo con un tocco per innescare capovolgimenti caotici. Tocca lo sfondo vuoto per mostrare o nascondere la barra superiore.",
+    "audioHint": "Su telefono o tablet disattiva il silenzioso per sentire il fruscio del cuscinetto a sfere. Tasti: 1–3 o Invio spinta, Spazio ferma, M audio.",
+    "shareText": "Pendolo Caotico — lancia un doppio pendolo in metallo spazzolato e osserva il movimento caotico reale."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (откроется в новой вкладке)",
+    "share": "Поделиться",
+    "shareCopied": "Ссылка скопирована.",
+    "shareFailed": "Не удалось поделиться или скопировать ссылку.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "title": "Хаотический маятник",
+    "stageAria": "Интерактивный металлический двойной маятник. Возьмите, поверните или крутните плечо маятника и отпустите.",
+    "spinAction": "Запустить вращение",
+    "calmAction": "Остановить маятник",
+    "calmDone": "Маятник остановлен",
+    "soundLabel": "Звук подшипника",
+    "soundOn": "Вкл.",
+    "soundOff": "Без звука",
+    "soundToastOn": "Звук подшипника включён",
+    "soundToastOff": "Звук выключен",
+    "fullscreenEnter": "Полный экран",
+    "fullscreenExit": "Выйти из полного экрана",
+    "guideTitle": "Как управлять",
+    "guideBody": "Возьмитесь за внешнее плечо, латунный шарнир или противовес, чтобы задать угол или поймать маятник на лету, либо резко толкните его для серии хаотических кувырков. Касание фона скрывает или возвращает верхнюю панель.",
+    "audioHint": "На телефоне отключите беззвучный режим, чтобы слышать мягкий шелест шарикоподшипника. Клавиши: 1–3 или Enter запуск, Пробел стоп, M звук.",
+    "shareText": "Хаотический маятник — раскрутите точный двойной маятник из фрезерованного металла и наблюдайте живой хаос."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’un diğer uygulamaları (yeni sekmede açılır)",
+    "share": "Paylaş",
+    "shareCopied": "Bağlantı kopyalandı.",
+    "shareFailed": "Bağlantı paylaşılamadı veya kopyalanamadı.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "title": "Kaotik Sarkaç",
+    "stageAria": "Etkileşimli CNC metal çift sarkaç. Kollarından herhangi birini tutup sürükleyin veya savurup bırakın.",
+    "spinAction": "Hafifçe döndür",
+    "calmAction": "Sarkacı durdur",
+    "calmDone": "Sarkaç durdu",
+    "soundLabel": "Rulman sesi",
+    "soundOn": "Açık",
+    "soundOff": "Sessiz",
+    "soundToastOn": "Rulman sesi açıldı",
+    "soundToastOff": "Ses kapatıldı",
+    "fullscreenEnter": "Tam ekran",
+    "fullscreenExit": "Tam ekrandan çık",
+    "guideTitle": "Nasıl kullanılır",
+    "guideBody": "Dış kolu, pirinç mafsalı veya karşı ağırlığı tutarak konumlandırın, dönüş sırasında havada yakalayın ya da hızlıca savurup bırakarak kaotik taklaları izleyin. Üst çubuğu göstermek veya gizlemek için boş alana dokunun.",
+    "audioHint": "Telefon ve tablette ince bilyalı rulman sesini duymak için sessiz modu kapatın. Tuşlar: 1–3 veya Enter döndür, Boşluk durdur, M ses.",
+    "shareText": "Kaotik Sarkaç — hassas işlenmiş metal çift sarkacı savurun ve asla tekrarlanmayan kaotik dönüşü izleyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
+    "share": "مشاركة",
+    "shareCopied": "تم نسخ الرابط.",
+    "shareFailed": "تعذّرت مشاركة الرابط أو نسخه.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "title": "البندول الفوضوي",
+    "stageAria": "بندول مزدوج معدني تفاعلي. أمسك أي ذراع أو اسحبها أو ادفعها ثم اتركها.",
+    "spinAction": "دفعة دوران",
+    "calmAction": "إيقاف البندول",
+    "calmDone": "البندول ساكن",
+    "soundLabel": "صوت المحمل",
+    "soundOn": "مفعّل",
+    "soundOff": "صامت",
+    "soundToastOn": "تم تفعيل صوت المحمل",
+    "soundToastOff": "تم كتم الصوت",
+    "fullscreenEnter": "ملء الشاشة",
+    "fullscreenExit": "إنهاء ملء الشاشة",
+    "guideTitle": "طريقة التفاعل",
+    "guideBody": "أمسك الذراع الخارجية أو المفصل النحاسي أو ثقل الموازنة لضبط الزاوية أو إمساك البندول أثناء دورانه، أو ادفعه سريعًا واتركه لمشاهدة الشقلبات الفوضوية المتواصلة. المس الخلفية الفارغة لإظهار الشريط العلوي أو إخفائه.",
+    "audioHint": "على الهاتف أو الجهاز اللوحي، أوقف الوضع الصامت لسماع دوران المحمل المعدني الدقيق. المفاتيح: 1–3 أو Enter للدفع، المسافة للإيقاف، M للصوت.",
+    "shareText": "البندول الفوضوي — ادفع بندولًا مزدوجًا من المعدن المصقول وتأمل حركة الفوضى الفيزيائية التي لا تتكرر."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलेगा)",
+    "share": "शेयर करें",
+    "shareCopied": "लिंक कॉपी किया गया।",
+    "shareFailed": "लिंक शेयर या कॉपी नहीं किया जा सका।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "title": "अराजक लोलक",
+    "stageAria": "इंटरैक्टिव धातु दोहरा लोलक। किसी भी भुजा को पकड़ें, खींचें या झटका देकर छोड़ें।",
+    "spinAction": "हल्का घुमाएँ",
+    "calmAction": "लोलक स्थिर करें",
+    "calmDone": "लोलक स्थिर है",
+    "soundLabel": "बेयरिंग ध्वनि",
+    "soundOn": "चालू",
+    "soundOff": "म्यूट",
+    "soundToastOn": "बेयरिंग ध्वनि चालू",
+    "soundToastOff": "ध्वनि म्यूट की गई",
+    "fullscreenEnter": "फ़ुल स्क्रीन",
+    "fullscreenExit": "फ़ुल स्क्रीन से बाहर",
+    "guideTitle": "कैसे चलाएँ",
+    "guideBody": "बाहरी भुजा, पीतल के जोड़ या प्रतिभार को पकड़कर कोण सेट करें या घूमते हुए बीच में पकड़ लें; तेज़ी से झटका देकर छोड़ने पर लगातार अराजक कलाबाज़ियाँ दिखेंगी। ऊपर की पट्टी दिखाने या छिपाने के लिए खाली जगह पर टैप करें।",
+    "audioHint": "फ़ोन पर बॉल-बेयरिंग की सूक्ष्म आवाज़ सुनने के लिए साइलेंट मोड बंद करें। कुंजियाँ: 1–3 या Enter घुमाएँ, Space रोकें, M ध्वनि।",
+    "shareText": "अराजक लोलक — सटीक धातु दोहरे लोलक को घुमाएँ और कभी न दोहराने वाली गति देखें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "moreAppsAria": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "share": "শেয়ার করুন",
+    "shareCopied": "লিঙ্ক কপি হয়েছে।",
+    "shareFailed": "লিঙ্ক শেয়ার বা কপি করা যায়নি।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "title": "বিশৃঙ্খল দোলক",
+    "stageAria": "ইন্টারঅ্যাক্টিভ ধাতব দ্বৈত দোলক। যেকোনো বাহু ধরে টানুন বা আলতো ছুঁড়ে ছেড়ে দিন।",
+    "spinAction": "আলতো ঘোরান",
+    "calmAction": "দোলক স্থির করুন",
+    "calmDone": "দোলক স্থির হয়েছে",
+    "soundLabel": "বিয়ারিং শব্দ",
+    "soundOn": "চালু",
+    "soundOff": "নীরব",
+    "soundToastOn": "বিয়ারিং শব্দ চালু হয়েছে",
+    "soundToastOff": "শব্দ নীরব করা হয়েছে",
+    "fullscreenEnter": "পূর্ণ স্ক্রিন",
+    "fullscreenExit": "পূর্ণ স্ক্রিন বন্ধ করুন",
+    "guideTitle": "কীভাবে ব্যবহার করবেন",
+    "guideBody": "বাইরের বাহু, পিতলের সংযোগ বা কাউন্টারওয়েট ধরে কোণ ঠিক করুন কিংবা ঘূর্ণনের মাঝে হাত দিয়ে থামান; জোরে টেনে ছাড়লে টানা বিশৃঙ্খল ডিগবাজি শুরু হবে। উপরের বার দেখাতে বা লুকাতে ফাঁকা জায়গায় ট্যাপ করুন।",
+    "audioHint": "ফোনে সূক্ষ্ম বল-বিয়ারিং শব্দ শুনতে সাইলেন্ট মোড বন্ধ রাখুন। কীবোর্ড: 1–3 বা Enter ঘোরান, Space স্থির, M শব্দ।",
+    "shareText": "বিশৃঙ্খল দোলক — নিখুঁত ধাতব দ্বৈত দোলক ঘুরিয়ে দেখুন কখনো পুনরাবৃত্তি না হওয়া গতি।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsAria": "Aplikasi TaiOne lainnya (terbuka di tab baru)",
+    "share": "Bagikan",
+    "shareCopied": "Tautan disalin.",
+    "shareFailed": "Tidak dapat membagikan atau menyalin tautan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "title": "Bandul Kaotik",
+    "stageAria": "Bandul ganda logam CNC interaktif. Pegang, seret, atau sentakkan salah satu lengan lalu lepaskan.",
+    "spinAction": "Beri putaran",
+    "calmAction": "Hentikan bandul",
+    "calmDone": "Bandul berhenti tenang",
+    "soundLabel": "Suara bantalan",
+    "soundOn": "Aktif",
+    "soundOff": "Bisu",
+    "soundToastOn": "Suara bantalan aktif",
+    "soundToastOff": "Suara dibisukan",
+    "fullscreenEnter": "Layar penuh",
+    "fullscreenExit": "Keluar layar penuh",
+    "guideTitle": "Cara bermain",
+    "guideBody": "Pegang lengan luar, sendi kuningan, atau pemberat untuk mengatur posisi maupun menangkap bandul saat berputar cepat, atau sentakkan untuk memicu putaran kaotik beruntun. Ketuk area kosong untuk menampilkan atau menyembunyikan bilah atas.",
+    "audioHint": "Di ponsel atau tablet, matikan mode senyap agar dengung halus bantalan bola terdengar. Tombol: 1–3 atau Enter putar, Spasi hentikan, M suara.",
+    "shareText": "Bandul Kaotik — sentakkan bandul ganda logam presisi dan nikmati gerak kaotik yang tak pernah berulang."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareFailed": "Không thể chia sẻ hoặc sao chép liên kết.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "title": "Con lắc Hỗn loạn",
+    "stageAria": "Con lắc kép kim loại CNC tương tác. Giữ, kéo hoặc búng bất kỳ tay đòn nào rồi thả tay.",
+    "spinAction": "Đẩy xoay nhẹ",
+    "calmAction": "Dừng con lắc",
+    "calmDone": "Con lắc đã đứng yên",
+    "soundLabel": "Âm vòng bi",
+    "soundOn": "Bật",
+    "soundOff": "Tắt tiếng",
+    "soundToastOn": "Đã bật âm vòng bi",
+    "soundToastOff": "Đã tắt tiếng",
+    "fullscreenEnter": "Toàn màn hình",
+    "fullscreenExit": "Thoát toàn màn hình",
+    "guideTitle": "Cách tương tác",
+    "guideBody": "Giữ tay đòn ngoài, khớp đồng hoặc đối trọng để đặt góc hay bắt giữ con lắc đang xoay nhanh, hoặc vẩy nhẹ rồi thả để tạo chuỗi nhào lộn hỗn loạn. Chạm vùng trống để hiện hoặc ẩn thanh trên.",
+    "audioHint": "Trên điện thoại, hãy tắt chế độ im lặng để nghe tiếng vòng bi kim loại xoay êm. Phím: 1–3 hoặc Enter xoay, Space dừng, M âm thanh.",
+    "shareText": "Con lắc Hỗn loạn — vẩy con lắc kép kim loại phay CNC và ngắm chuyển động hỗn loạn không bao giờ lặp lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "share": "แชร์",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "ไม่สามารถแชร์หรือคัดลอกลิงก์ได้",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "title": "ลูกตุ้มโกลาหล",
+    "stageAria": "ลูกตุ้มคู่โลหะ CNC แบบโต้ตอบ จับ ลาก หรือสะบัดแขนลูกตุ้มแล้วปล่อย",
+    "spinAction": "สะบัดหมุน",
+    "calmAction": "หยุดลูกตุ้ม",
+    "calmDone": "ลูกตุ้มหยุดนิ่งแล้ว",
+    "soundLabel": "เสียงตลับลูกปืน",
+    "soundOn": "เปิด",
+    "soundOff": "ปิดเสียง",
+    "soundToastOn": "เปิดเสียงตลับลูกปืนแล้ว",
+    "soundToastOff": "ปิดเสียงแล้ว",
+    "fullscreenEnter": "เต็มหน้าจอ",
+    "fullscreenExit": "ออกจากเต็มหน้าจอ",
+    "guideTitle": "วิธีเล่น",
+    "guideBody": "จับแขนด้านนอก ข้อต่อทองเหลือง หรือตุ้มถ่วงเพื่อจัดมุมหรือคว้าหยุดกลางอากาศ หรือสะบัดแล้วปล่อยเพื่อดูการตีลังกาไร้รูปแบบซ้ำ แตะพื้นที่ว่างเพื่อแสดงหรือซ่อนแถบด้านบน",
+    "audioHint": "บนมือถือหรือแท็บเล็ต โปรดปิดโหมดเงียบเพื่อฟังเสียงลูกปืนโลหะหมุนเบา ๆ ปุ่มลัด: 1–3 หรือ Enter หมุน, Space หยุดนิ่ง, M เสียง",
+    "shareText": "ลูกตุ้มโกลาหล — สะบัดลูกตุ้มคู่โลหะกลึงพิเศษและชมจังหวะการหมุนแบบโกลาหลที่ไม่ซ้ำเดิม"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const langStorageKey = 'chaos-pendulum.language';
+  const soundStorageKey = 'chaos-pendulum.sound';
+
+  const stage = el('stage');
+  const chrome = el('chrome');
+  const language = el('language');
+  const dialog = el('helpDialog');
+  const toast = el('toast');
+  const spinBtn = el('spinBtn');
+  const calmBtn = el('calmBtn');
+  const soundBtn = el('soundBtn');
+  const soundState = el('soundState');
+  const soundWave1 = el('soundWave1');
+  const soundWave2 = el('soundWave2');
+  const soundSlash = el('soundSlash');
+  const fullscreenBtn = el('fullscreenBtn');
+  const fullscreenLabel = el('fullscreenLabel');
+  const shareBtn = el('share');
+
+  // --- Toast (Top Layer R098) ---
+  let toastTimer = 0;
+  function hideToast() {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+  function showToast(message, durationMs = 1800) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.textContent = String(message ?? '');
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      hideToast();
+    }, durationMs);
+  }
+
+  // --- Preferences & Language (R233 / R042 / R100) ---
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!choice) {
+    try { choice = matchLanguage(localStorage.getItem('archive:chaos-pendulum:v001:' + langStorageKey)); } catch {}
+  }
+
+  let soundEnabled = true;
+  try {
+    const savedSound = localStorage.getItem('archive:chaos-pendulum:v001:' + soundStorageKey);
+    if (savedSound === '0') soundEnabled = false;
+    else if (savedSound === '1') soundEnabled = true;
+  } catch {}
+
+  const verText = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  el('version').textContent = verText;
+  const dialogVersion = el('dialogVersion');
+  if (dialogVersion) dialogVersion.textContent = verText;
+
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    language.add(new Option(text.name, code));
+  }
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function isFullscreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function syncSoundUI() {
+    const t = messages[currentLang()] || messages.en;
+    soundBtn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+    soundState.dataset.text = soundEnabled ? 'soundOn' : 'soundOff';
+    soundState.textContent = soundEnabled ? t.soundOn : t.soundOff;
+    if (soundWave1) soundWave1.toggleAttribute('hidden', !soundEnabled);
+    if (soundWave2) soundWave2.toggleAttribute('hidden', !soundEnabled);
+    if (soundSlash) soundSlash.toggleAttribute('hidden', soundEnabled);
+  }
+
+  function syncFullscreenUI() {
+    if (!fullscreenBtn) return;
+    const supported = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    fullscreenBtn.hidden = !supported;
+    if (!supported) return;
+    const t = messages[currentLang()] || messages.en;
+    const active = isFullscreenActive();
+    fullscreenLabel.dataset.text = active ? 'fullscreenExit' : 'fullscreenEnter';
+    fullscreenLabel.textContent = active ? t.fullscreenExit : t.fullscreenEnter;
+  }
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.title;
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      const node = el(id);
+      if (node && t[id]) node.setAttribute('aria-label', t[id]);
+    }
+    if (stage && t.stageAria) stage.setAttribute('aria-label', t.stageAria);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key]) node.textContent = t[key];
+    }
+    syncSoundUI();
+    syncFullscreenUI();
+    const moreApps = el('moreApps');
+    if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+    const fb = el('feedback');
+    if (fb) {
+      const params = new URLSearchParams({ app: 'chaos-pendulum', v: verText, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem('archive:chaos-pendulum:v001:' + langStorageKey, choice);
+      else localStorage.removeItem('archive:chaos-pendulum:v001:' + langStorageKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  // --- Immersive Auto-Fade Chrome (Creator Approved Exception + R243/R244 Accessible) ---
+  let chromeTimer = 0;
+  function canAutoHideChrome() {
+    if (dialog && dialog.open) return false;
+    if (chrome && chrome.contains(document.activeElement)) return false;
+    return true;
+  }
+  function hideChrome() {
+    clearTimeout(chromeTimer);
+    if (!canAutoHideChrome()) return;
+    chrome.classList.add('is-immersive');
+  }
+  function scheduleChromeHide(delayMs = 3000) {
+    clearTimeout(chromeTimer);
+    chromeTimer = setTimeout(() => {
+      if (canAutoHideChrome()) chrome.classList.add('is-immersive');
+    }, delayMs);
+  }
+  function wakeChrome(delayMs = 3200) {
+    chrome.classList.remove('is-immersive');
+    scheduleChromeHide(delayMs);
+  }
+
+  chrome.addEventListener('focusin', () => {
+    chrome.classList.remove('is-immersive');
+    clearTimeout(chromeTimer);
+  });
+  chrome.addEventListener('focusout', () => {
+    scheduleChromeHide(3000);
+  });
+
+  el('help').onclick = () => {
+    clearTimeout(chromeTimer);
+    chrome.classList.remove('is-immersive');
+    dialog.showModal();
+  };
+
+  dialog.addEventListener('close', () => {
+    scheduleChromeHide(2600);
+    requestFrame();
+  });
+
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    const inside = event.clientX >= r.left && event.clientX <= r.right &&
+      event.clientY >= r.top && event.clientY <= r.bottom;
+    if (!inside) dialog.close();
+  });
+
+  // --- Procedural Web Audio Precision Ball-Bearing & Aerodynamic Synthesizer (R192 / R194) ---
+  let audioCtx = null;
+  let audioUnlocked = false;
+  let audioSuspendTimer = 0;
+  let audioRig = null;
+
+  function buildBearingNoiseBuffer(ctx) {
+    const duration = 1.6;
+    const len = Math.floor(ctx.sampleRate * duration);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    // Pink/Brownian steel micro-surface rolling texture with zero-click crossfade loop
+    let b0 = 0, b1 = 0, b2 = 0;
+    const raw = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.992 * b0 + white * 0.095;
+      b1 = 0.955 * b1 + white * 0.165;
+      b2 = 0.820 * b2 + white * 0.280;
+      // Subtle ball-cage periodic modulation (9-ball bearing cage harmonic)
+      const cage = 0.88 + 0.12 * Math.sin((i / len) * Math.PI * 2 * 26.0);
+      raw[i] = (b0 + b1 + b2 * 0.45) * 0.34 * cage;
+    }
+    const fade = Math.floor(len * 0.08);
+    for (let i = 0; i < len; i++) {
+      ch[i] = raw[i];
+    }
+    for (let i = 0; i < fade; i++) {
+      const u = i / fade;
+      const s = u * u * (3 - 2 * u);
+      ch[i] = raw[i] * s + raw[len - fade + i] * (1 - s);
+    }
+    return buf;
+  }
+
+  function ensureAudioRig(ctx) {
+    if (audioRig) return audioRig;
+    try {
+      const noiseBuf = buildBearingNoiseBuffer(ctx);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+
+      // Primary Pivot 1 steel ball-bearing raceway filter
+      const bp1 = ctx.createBiquadFilter();
+      bp1.type = 'bandpass';
+      bp1.frequency.value = 320;
+      bp1.Q.value = 2.8;
+      const gain1 = ctx.createGain();
+      gain1.gain.value = 0.0;
+
+      // Secondary Pivot 2 faster inner bearing raceway filter
+      const bp2 = ctx.createBiquadFilter();
+      bp2.type = 'bandpass';
+      bp2.frequency.value = 620;
+      bp2.Q.value = 3.4;
+      const gain2 = ctx.createGain();
+      gain2.gain.value = 0.0;
+
+      // High-speed outer CNC blade aerodynamic whoosh filter
+      const airLp = ctx.createBiquadFilter();
+      airLp.type = 'bandpass';
+      airLp.frequency.value = 240;
+      airLp.Q.value = 0.85;
+      const airGain = ctx.createGain();
+      airGain.gain.value = 0.0;
+
+      // Master warm lowpass so metallic hum is silky and never harsh
+      const masterLp = ctx.createBiquadFilter();
+      masterLp.type = 'lowpass';
+      masterLp.frequency.value = 2850;
+      masterLp.Q.value = 0.6;
+
+      src.connect(bp1);
+      bp1.connect(gain1);
+      gain1.connect(masterLp);
+
+      src.connect(bp2);
+      bp2.connect(gain2);
+      gain2.connect(masterLp);
+
+      src.connect(airLp);
+      airLp.connect(airGain);
+      airGain.connect(masterLp);
+
+      masterLp.connect(ctx.destination);
+      src.start();
+
+      audioRig = { src, bp1, gain1, bp2, gain2, airLp, airGain, masterLp };
+      return audioRig;
+    } catch {
+      return null;
+    }
+  }
+
+  function ensureAudioUnlocked() {
+    audioUnlocked = true;
+    if (!soundEnabled) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      try { audioCtx = new Ctx(); } catch { return null; }
+    }
+    ensureAudioRig(audioCtx);
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    scheduleAudioIdleSuspend();
+    return audioCtx;
+  }
+
+  function silenceBearingAudio() {
+    if (!audioCtx || !audioRig) return;
+    const now = audioCtx.currentTime;
+    try {
+      audioRig.gain1.gain.setTargetAtTime(0.0, now, 0.025);
+      audioRig.gain2.gain.setTargetAtTime(0.0, now, 0.025);
+      audioRig.airGain.gain.setTargetAtTime(0.0, now, 0.025);
+    } catch {}
+  }
+
+  function updateBearingAudio(o1, o2) {
+    if (!soundEnabled || !audioUnlocked || !audioCtx || audioCtx.state !== 'running' || !audioRig) return;
+    const s1 = Math.abs(o1);
+    const sRel = Math.abs(o2 - o1);
+    // Tip linear speed of secondary arm
+    const vx = L1 * o1 * Math.cos(theta1) + L2 * o2 * Math.cos(theta2);
+    const vy = L1 * o1 * Math.sin(theta1) + L2 * o2 * Math.sin(theta2);
+    const tipSpeed = Math.hypot(vx, vy);
+
+    const n1 = Math.min(1, Math.max(0, (s1 - 0.14) / 13.5));
+    const n2 = Math.min(1, Math.max(0, (sRel - 0.20) / 18.5));
+    const nAir = Math.min(1, Math.max(0, (tipSpeed - 2.2) / 11.0));
+
+    const now = audioCtx.currentTime;
+    try {
+      audioRig.bp1.frequency.setTargetAtTime(250 + n1 * 560, now, 0.032);
+      audioRig.gain1.gain.setTargetAtTime(Math.pow(n1, 1.22) * 0.058, now, 0.032);
+
+      audioRig.bp2.frequency.setTargetAtTime(470 + n2 * 1180, now, 0.028);
+      audioRig.gain2.gain.setTargetAtTime(Math.pow(n2, 1.25) * 0.052, now, 0.028);
+
+      audioRig.airLp.frequency.setTargetAtTime(175 + nAir * 360, now, 0.035);
+      audioRig.airGain.gain.setTargetAtTime(nAir * nAir * 0.046, now, 0.035);
+    } catch {}
+  }
+
+  function triggerCatchTick(speedMag) {
+    if (!soundEnabled || !audioUnlocked) return;
+    const ctx = ensureAudioUnlocked();
+    if (!ctx || ctx.state !== 'running') return;
+    const norm = Math.min(1, Math.max(0, (speedMag - 0.8) / 14.0));
+    if (norm < 0.04) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340 + norm * 160, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.022);
+      g.gain.setValueAtTime(0.015 + norm * 0.048, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.028);
+    } catch {}
+  }
+
+  function scheduleAudioIdleSuspend() {
+    clearTimeout(audioSuspendTimer);
+    audioSuspendTimer = setTimeout(() => {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      if (!activePointer && !isMotionActive()) {
+        silenceBearingAudio();
+        setTimeout(() => {
+          if (audioCtx && audioCtx.state === 'running' && !activePointer && !isMotionActive()) {
+            audioCtx.suspend().catch(() => {});
+          }
+        }, 80);
+      } else {
+        scheduleAudioIdleSuspend();
+      }
+    }, 1500);
+  }
+
+  soundBtn.onclick = () => {
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem('archive:chaos-pendulum:v001:' + soundStorageKey, soundEnabled ? '1' : '0'); } catch {}
+    syncSoundUI();
+    const t = messages[currentLang()] || messages.en;
+    if (soundEnabled) {
+      const ctx = ensureAudioUnlocked();
+      if (ctx) {
+        if (ctx.state === 'running') triggerCatchTick(7.5);
+        else ctx.resume().then(() => triggerCatchTick(7.5)).catch(() => {});
+      }
+      showToast(t.soundToastOn);
+    } else {
+      silenceBearingAudio();
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+      showToast(t.soundToastOff);
+    }
+  };
+
+  if (fullscreenBtn) {
+    syncFullscreenUI();
+    fullscreenBtn.onclick = async () => {
+      try {
+        if (isFullscreenActive()) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else {
+          const root = document.documentElement;
+          if (root.requestFullscreen) await root.requestFullscreen();
+          else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+        }
+      } catch {}
+      syncFullscreenUI();
+    };
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+  }
+
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const t = messages[currentLang()] || messages.en;
+      const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      const title = t.title || document.title;
+      const text = t.shareText || title;
+      const summary = url ? `${text} ${url}` : text;
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(url ? { title, text, url } : { title, text });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(summary);
+          showToast(t.shareCopied);
+          return;
+        } catch {}
+      }
+      try {
+        const area = document.createElement('textarea');
+        area.value = summary;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        showToast(ok ? t.shareCopied : t.shareFailed);
+      } catch {
+        showToast(t.shareFailed);
+      }
+    };
+  }
+
+  // --- Rigid-Body Compound Double Pendulum Geometry & Exact RK4 Lagrangian Engine ---
+  const PIVOT1_X = 0.0;
+  const PIVOT1_Y = 0.68;
+  const L1 = 0.62;
+  const L1_TAIL = 0.19;
+  const L2 = 0.52;
+  const L2_TAIL = 0.105;
+
+  const Z_TOWER = -0.155;
+  const Z_ARM1 = 0.0;
+  const Z_ARM2 = 0.115;
+
+  const M1 = 1.35;
+  const C1 = 0.24;
+  const I1 = 0.082;
+  const M2 = 0.78;
+  const C2 = 0.29;
+  const I2 = 0.026;
+  const G_ACCEL = 32.0;
+
+  const A1 = I1 + M1 * C1 * C1 + M2 * L1 * L1;
+  const A2 = I2 + M2 * C2 * C2;
+  const B_COUPLE = M2 * L1 * C2;
+  const G1 = (M1 * C1 + M2 * L1) * G_ACCEL;
+  const G2 = M2 * C2 * G_ACCEL;
+
+  const DAMP_B1 = 0.072;
+  const DAMP_B2 = 0.024;
+  const DAMP_AIR1 = 0.00052;
+  const DAMP_AIR2 = 0.00018;
+  const COULOMB_B1 = 0.076;
+  const COULOMB_B2 = 0.024;
+
+  const RK4_MAX_H = 0.00035; // strictly <= 0.0004s
+  const MAX_DT = 0.04;
+  const MAX_FLICK_OMEGA = 18.0;
+
+  let theta1 = 0.0;
+  let theta2 = 0.0;
+  let omega1 = 0.0;
+  let omega2 = 0.0;
+  let openingPoiseLocked = false;
+  let activePointer = null; // { id, isGrab, mode: 'arm1'|'arm2', grabR, elbowSign, history: Array<{t, th1, th2}>, moved, startX, startY, downAt }
+
+  function wrapAngle(a) {
+    let x = (a + Math.PI) % (2 * Math.PI);
+    if (x < 0) x += 2 * Math.PI;
+    return x - Math.PI;
+  }
+
+  function clampOmega(w) {
+    if (!Number.isFinite(w)) return 0;
+    return Math.max(-MAX_FLICK_OMEGA, Math.min(MAX_FLICK_OMEGA, w));
+  }
+
+  // High asymmetric inverted opening poise released at 150ms so launch always showcases 3-layer CNC bevel glints & chaotic flips
+  let openingReleaseTimer = 0;
+  theta1 = -2.26;
+  theta2 = 1.74;
+  omega1 = 0.0;
+  omega2 = 0.0;
+  openingPoiseLocked = true;
+  openingReleaseTimer = setTimeout(() => {
+    if (openingPoiseLocked) {
+      openingPoiseLocked = false;
+      omega1 = -1.8;
+      omega2 = 4.6;
+      requestFrame();
+    }
+  }, 150);
+
+  function computeDerivatives(t1, t2, o1, o2, out) {
+    const d = t1 - t2;
+    const sd = Math.sin(d);
+    const cd = Math.cos(d);
+    const bcd = B_COUPLE * cd;
+    const det = A1 * A2 - bcd * bcd;
+
+    const rel = o2 - o1;
+    const stic1 = COULOMB_B1 * Math.tanh(o1 * 12.0);
+    const stic2 = COULOMB_B2 * Math.tanh(rel * 12.0);
+    const tau2 = DAMP_B2 * rel + stic2;
+
+    const q1 = -DAMP_B1 * o1 - stic1 + tau2 - DAMP_AIR1 * o1 * Math.abs(o1);
+    const q2 = -tau2 - DAMP_AIR2 * o2 * Math.abs(o2);
+
+    const rhs1 = -B_COUPLE * o2 * o2 * sd - G1 * Math.sin(t1) + q1;
+    const rhs2 = B_COUPLE * o1 * o1 * sd - G2 * Math.sin(t2) + q2;
+
+    out[0] = o1;
+    out[1] = o2;
+    out[2] = (A2 * rhs1 - bcd * rhs2) / det;
+    out[3] = (A1 * rhs2 - bcd * rhs1) / det;
+  }
+
+  const rk1 = new Float64Array(4);
+  const rk2 = new Float64Array(4);
+  const rk3 = new Float64Array(4);
+  const rk4 = new Float64Array(4);
+
+  function stepFreeArm2UnderDrivenArm1(dt, drivenOmega1, drivenAlpha1) {
+    const substeps = Math.max(1, Math.ceil(dt / 0.0005));
+    const h = dt / substeps;
+    for (let s = 0; s < substeps; s++) {
+      const accel2 = (t2, o2) => {
+        const d = theta1 - t2;
+        const rel = o2 - drivenOmega1;
+        const tau2 = DAMP_B2 * rel + COULOMB_B2 * Math.tanh(rel * 12.0);
+        const q2 = -tau2 - DAMP_AIR2 * o2 * Math.abs(o2);
+        return (
+          -B_COUPLE * Math.cos(d) * drivenAlpha1 +
+          B_COUPLE * drivenOmega1 * drivenOmega1 * Math.sin(d) -
+          G2 * Math.sin(t2) +
+          q2
+        ) / A2;
+      };
+      const k1v = omega2;
+      const k1a = accel2(theta2, omega2);
+      const k2v = omega2 + 0.5 * h * k1a;
+      const k2a = accel2(theta2 + 0.5 * h * k1v, k2v);
+      const k3v = omega2 + 0.5 * h * k2a;
+      const k3a = accel2(theta2 + 0.5 * h * k2v, k3v);
+      const k4v = omega2 + h * k3a;
+      const k4a = accel2(theta2 + h * k3v, k4v);
+      theta2 += (h / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+      omega2 = clampOmega(omega2 + (h / 6) * (k1a + 2 * k2a + 2 * k3a + k4a));
+    }
+  }
+
+  function stepPhysics(rawDt) {
+    if (!Number.isFinite(rawDt) || rawDt <= 0) return;
+    const dt = Math.min(rawDt, MAX_DT);
+
+    if (openingPoiseLocked) return;
+
+    if (activePointer && activePointer.isGrab) {
+      if (activePointer.mode === 'arm1') {
+        // Primary arm held by user; secondary arm swings freely from the moving joint!
+        const prevTh1 = theta1;
+        const diff1 = wrapAngle(activePointer.targetTh1 - theta1);
+        const blend = 1 - Math.exp(-dt * 52);
+        theta1 += diff1 * blend;
+        const instW1 = clampOmega(wrapAngle(theta1 - prevTh1) / Math.max(dt, 0.001));
+        const instAlpha1 = Math.max(-180, Math.min(180, (instW1 - omega1) / Math.max(dt, 0.004)));
+        omega1 = instW1;
+        stepFreeArm2UnderDrivenArm1(dt, omega1, instAlpha1);
+      } else {
+        // Both arms smoothly track analytical 2-link IK toward user's finger
+        const blend = 1 - Math.exp(-dt * 56);
+        const d1 = wrapAngle(activePointer.targetTh1 - theta1);
+        const d2 = wrapAngle(activePointer.targetTh2 - theta2);
+        theta1 += d1 * blend;
+        theta2 += d2 * blend;
+        omega1 = clampOmega((d1 * blend) / Math.max(dt, 0.001));
+        omega2 = clampOmega((d2 * blend) / Math.max(dt, 0.001));
+      }
+      updateBearingAudio(omega1, omega2);
+      return;
+    }
+
+    const substeps = Math.max(1, Math.ceil(dt / RK4_MAX_H));
+    const h = dt / substeps;
+    const halfH = 0.5 * h;
+    const sixth = h / 6.0;
+
+    for (let s = 0; s < substeps; s++) {
+      computeDerivatives(theta1, theta2, omega1, omega2, rk1);
+      computeDerivatives(
+        theta1 + halfH * rk1[0], theta2 + halfH * rk1[1],
+        omega1 + halfH * rk1[2], omega2 + halfH * rk1[3], rk2
+      );
+      computeDerivatives(
+        theta1 + halfH * rk2[0], theta2 + halfH * rk2[1],
+        omega1 + halfH * rk2[2], omega2 + halfH * rk2[3], rk3
+      );
+      computeDerivatives(
+        theta1 + h * rk3[0], theta2 + h * rk3[1],
+        omega1 + h * rk3[2], omega2 + h * rk3[3], rk4
+      );
+
+      theta1 += sixth * (rk1[0] + 2 * rk2[0] + 2 * rk3[0] + rk4[0]);
+      theta2 += sixth * (rk1[1] + 2 * rk2[1] + 2 * rk3[1] + rk4[1]);
+      omega1 += sixth * (rk1[2] + 2 * rk2[2] + 2 * rk3[2] + rk4[2]);
+      omega2 += sixth * (rk1[3] + 2 * rk2[3] + 2 * rk3[3] + rk4[3]);
+    }
+
+    if (!Number.isFinite(theta1) || !Number.isFinite(theta2) || !Number.isFinite(omega1) || !Number.isFinite(omega2)) {
+      theta1 = 0;
+      theta2 = 0;
+      omega1 = 0;
+      omega2 = 0;
+    }
+
+    theta1 = wrapAngle(theta1);
+    theta2 = wrapAngle(theta2);
+
+    // Clean final micro-quiver snap to exact zero at rest so rAF sleeps completely (0% CPU/GPU)
+    if (
+      Math.abs(theta1) < 0.0018 &&
+      Math.abs(theta2) < 0.0018 &&
+      Math.abs(omega1) < 0.0035 &&
+      Math.abs(omega2) < 0.0035
+    ) {
+      theta1 = 0;
+      theta2 = 0;
+      omega1 = 0;
+      omega2 = 0;
+      silenceBearingAudio();
+    } else {
+      updateBearingAudio(omega1, omega2);
+    }
+  }
+
+  function isMotionActive() {
+    if (openingPoiseLocked) return true;
+    if (activePointer && activePointer.isGrab) return true;
+    return (
+      Math.abs(wrapAngle(theta1)) > 0.0002 ||
+      Math.abs(wrapAngle(theta2)) > 0.0002 ||
+      Math.abs(omega1) > 0.0003 ||
+      Math.abs(omega2) > 0.0003
+    );
+  }
+
+  function restPendulum(withToast = false) {
+    clearTimeout(openingReleaseTimer);
+    openingPoiseLocked = false;
+    activePointer = null;
+    theta1 = 0;
+    theta2 = 0;
+    omega1 = 0;
+    omega2 = 0;
+    silenceBearingAudio();
+    stage.classList.remove('is-dragging');
+    drawScene();
+    scheduleAudioIdleSuspend();
+    if (withToast) {
+      const t = messages[currentLang()] || messages.en;
+      showToast(t.calmDone);
+    }
+  }
+
+  // Distinct energetic chaotic spin presets (1 = graceful high inversion, 2 = classic whip flip, 3 = vigorous reverse double-flip)
+  let spinCycleIdx = 0;
+  const SPIN_PRESETS = [
+    { th1: 2.38, th2: -1.72, w1: 3.6, w2: -8.8 },
+    { th1: -2.52, th2: 2.05, w1: -5.4, w2: 12.6 },
+    { th1: 2.78, th2: 2.25, w1: 6.8, w2: -15.2 }
+  ];
+
+  function launchChaoticSpin(presetIndex = -1) {
+    hideToast();
+    ensureAudioUnlocked();
+    clearTimeout(openingReleaseTimer);
+    openingPoiseLocked = false;
+    activePointer = null;
+    stage.classList.remove('is-dragging');
+    const idx = presetIndex >= 0 ? presetIndex % SPIN_PRESETS.length : (spinCycleIdx++) % SPIN_PRESETS.length;
+    const p = SPIN_PRESETS[idx];
+    // Tiny sub-milliradian perturbation on repeated launches so every spin unfolds a unique chaotic path
+    const jitter = ((performance.now() % 97) - 48) * 0.00012;
+    theta1 = p.th1 + jitter;
+    theta2 = p.th2 - jitter;
+    omega1 = clampOmega(p.w1);
+    omega2 = clampOmega(p.w2);
+    requestFrame();
+  }
+
+  spinBtn.onclick = () => {
+    if (dialog && dialog.open) dialog.close();
+    hideChrome();
+    launchChaoticSpin(-1);
+  };
+
+  calmBtn.onclick = () => {
+    restPendulum(true);
+  };
+
+  globalThis.webAppCanReload = () => !activePointer;
+
+  // --- Camera Setup (Studio 85mm Medium-Telephoto Oblique Elevated Perspective) ---
+  let viewWidth = window.innerWidth || 1280;
+  let viewHeight = window.innerHeight || 800;
+  let pixelRatio = 1;
+
+  const camState = {
+    pos: [0, 0, 8],
+    right: [1, 0, 0],
+    up: [0, 1, 0],
+    fwd: [0, 0, -1],
+    tanHalfFov: 0.242,
+    aspect: 1.6
+  };
+
+  function normalize3(v) {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  }
+  function cross3(a, b) {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+  }
+
+  function updateCamera() {
+    const aspect = Math.max(0.25, viewWidth / Math.max(1, viewHeight));
+    camState.aspect = aspect;
+
+    // Slight oblique studio angle reveals the 3 Z-layers (Tower Z=-0.155, Arm1 Z=0, Arm2 Z=+0.115), brass collars & bevels
+    const yaw = 10.8 * (Math.PI / 180);
+    const pitch = 13.4 * (Math.PI / 180);
+    const target = [aspect < 0.72 ? 0.02 : 0.0, aspect < 0.72 ? 0.46 : 0.50, -0.02];
+
+    const tanHalfFov = 0.242;
+    camState.tanHalfFov = tanHalfFov;
+
+    // Full 360-deg arm reach is X in [-1.188, +1.188] (2.376w) and Y in [-0.82, +1.868] (2.688h)
+    const minWorldW = aspect < 0.72 ? 2.62 : aspect < 1.0 ? 2.78 : 2.96;
+    const minWorldH = aspect < 0.72 ? 2.96 : 2.92;
+    const distForH = (minWorldH * 0.5) / tanHalfFov;
+    const distForW = (minWorldW * 0.5) / (tanHalfFov * aspect);
+    const dist = Math.max(distForH, distForW);
+
+    const dirX = Math.sin(yaw) * Math.cos(pitch);
+    const dirY = Math.sin(pitch);
+    const dirZ = Math.cos(yaw) * Math.cos(pitch);
+
+    const pos = [
+      target[0] + dirX * dist,
+      target[1] + dirY * dist,
+      target[2] + dirZ * dist
+    ];
+    const fwd = normalize3([target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]]);
+    const right = normalize3(cross3(fwd, [0, 1, 0]));
+    const up = normalize3(cross3(right, fwd));
+
+    camState.pos = pos;
+    camState.right = right;
+    camState.up = up;
+    camState.fwd = fwd;
+  }
+
+  function screenToRay(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / Math.max(1, rect.height)) * 2;
+    const sx = nx * camState.aspect * camState.tanHalfFov;
+    const sy = ny * camState.tanHalfFov;
+    const rd = normalize3([
+      camState.fwd[0] + sx * camState.right[0] + sy * camState.up[0],
+      camState.fwd[1] + sx * camState.right[1] + sy * camState.up[1],
+      camState.fwd[2] + sx * camState.right[2] + sy * camState.up[2]
+    ]);
+    return { ro: camState.pos, rd };
+  }
+
+  function worldToScreen(wx, wy, wz) {
+    const dx = wx - camState.pos[0];
+    const dy = wy - camState.pos[1];
+    const dz = wz - camState.pos[2];
+    const zCam = dx * camState.fwd[0] + dy * camState.fwd[1] + dz * camState.fwd[2];
+    if (zCam <= 0.05) return [0, 0, 1];
+    const xCam = dx * camState.right[0] + dy * camState.right[1] + dz * camState.right[2];
+    const yCam = dx * camState.up[0] + dy * camState.up[1] + dz * camState.up[2];
+    const ndcX = xCam / (zCam * camState.tanHalfFov * camState.aspect);
+    const ndcY = yCam / (zCam * camState.tanHalfFov);
+    const sx = (ndcX * 0.5 + 0.5) * viewWidth;
+    const sy = (0.5 - ndcY * 0.5) * viewHeight;
+    const pxPerUnit = (viewHeight * 0.5) / (zCam * camState.tanHalfFov);
+    return [sx, sy, pxPerUnit];
+  }
+
+  function rayPlaneZ(ro, rd, zPlane) {
+    if (Math.abs(rd[2]) < 1e-6) return [0, PIVOT1_Y];
+    const t = (zPlane - ro[2]) / rd[2];
+    return [ro[0] + rd[0] * t, ro[1] + rd[1] * t];
+  }
+
+  function jointPositions() {
+    const s1 = Math.sin(theta1);
+    const c1 = Math.cos(theta1);
+    const s2 = Math.sin(theta2);
+    const c2 = Math.cos(theta2);
+    const p1x = PIVOT1_X;
+    const p1y = PIVOT1_Y;
+    const cw1x = p1x - L1_TAIL * s1;
+    const cw1y = p1y + L1_TAIL * c1;
+    const p2x = p1x + L1 * s1;
+    const p2y = p1y - L1 * c1;
+    const tail2x = p2x - L2_TAIL * s2;
+    const tail2y = p2y + L2_TAIL * c2;
+    const tip2x = p2x + L2 * s2;
+    const tip2y = p2y - L2 * c2;
+    return { s1, c1, s2, c2, p1x, p1y, cw1x, cw1y, p2x, p2y, tail2x, tail2y, tip2x, tip2y };
+  }
+
+  function pointToSegDist2D(px, py, ax, ay, bx, by) {
+    const vx = bx - ax;
+    const vy = by - ay;
+    const len2 = vx * vx + vy * vy || 1e-9;
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
+    const cx = ax + t * vx;
+    const cy = ay + t * vy;
+    return { dist: Math.hypot(px - cx, py - cy), t };
+  }
+
+  function pickPendulumPart(clientX, clientY, pointerType) {
+    const rect = stage.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const pad = pointerType === 'touch' ? 24 : 14;
+
+    const jp = jointPositions();
+    const [p1sx, p1sy, sc1] = worldToScreen(jp.p1x, jp.p1y, Z_ARM1);
+    const [cwsx, cwsy] = worldToScreen(jp.cw1x, jp.cw1y, Z_ARM1);
+    const [p2sx1, p2sy1] = worldToScreen(jp.p2x, jp.p2y, Z_ARM1);
+
+    const [p2sx2, p2sy2, sc2] = worldToScreen(jp.p2x, jp.p2y, Z_ARM2);
+    const [t2sx, t2sy] = worldToScreen(jp.tail2x, jp.tail2y, Z_ARM2);
+    const [tipsx, tipsy] = worldToScreen(jp.tip2x, jp.tip2y, Z_ARM2);
+
+    // Check Front Arm 2 first (since it sits in front at Z = +0.115)
+    const hitArm2 = pointToSegDist2D(px, py, t2sx, t2sy, tipsx, tipsy);
+    const radArm2 = Math.max(24, 0.048 * sc2 + pad);
+    const distJoint2 = Math.hypot(px - p2sx2, py - p2sy2);
+
+    // Touching right on Pivot 2 brass joint drives Arm 1 directly while letting Arm 2 dangle freely
+    if (distJoint2 <= Math.max(24, 0.055 * sc2 + pad * 0.7) && hitArm2.t < 0.28) {
+      return { mode: 'arm1', grabR: L1 };
+    }
+    if (hitArm2.dist <= radArm2) {
+      const localY = -L2_TAIL + hitArm2.t * (L2 + L2_TAIL);
+      const grabR = Math.max(0.18, Math.min(L2, Math.abs(localY) < 0.16 ? 0.24 : localY));
+      return { mode: 'arm2', grabR };
+    }
+
+    // Check Middle Arm 1 (counterweight to Pivot 2, excluding fixed Pivot 1 center pin)
+    const hitArm1 = pointToSegDist2D(px, py, cwsx, cwsy, p2sx1, p2sy1);
+    const radArm1 = Math.max(24, 0.072 * sc1 + pad);
+    const distPivot1 = Math.hypot(px - p1sx, py - p1sy);
+    if (hitArm1.dist <= radArm1 && distPivot1 > Math.max(14, 0.042 * sc1)) {
+      const localY = -L1_TAIL + hitArm1.t * (L1 + L1_TAIL);
+      return { mode: 'arm1', grabR: localY < -0.03 ? -1 : 1 };
+    }
+
+    return null;
+  }
+
+  function solveTwoLinkIK(wx, wy, grabR, preferredSign) {
+    const dx = wx - PIVOT1_X;
+    const dy = wy - PIVOT1_Y;
+    const dist = Math.hypot(dx, dy);
+    const baseAngle = Math.atan2(dx, -dy); // angle from downward vertical (0, -1)
+
+    const maxReach = L1 + grabR - 0.002;
+    const minReach = Math.abs(L1 - grabR) + 0.015;
+
+    if (dist >= maxReach) {
+      return { th1: baseAngle, th2: baseAngle, elbowSign: preferredSign };
+    }
+    const clampedD = Math.max(minReach, dist);
+    const cosAlpha = Math.max(-1, Math.min(1, (L1 * L1 + clampedD * clampedD - grabR * grabR) / (2 * L1 * clampedD)));
+    const alpha = Math.acos(cosAlpha);
+    const sign = preferredSign >= 0 ? 1 : -1;
+    const solvedTh1 = wrapAngle(baseAngle - sign * alpha);
+    const p2x = PIVOT1_X + L1 * Math.sin(solvedTh1);
+    const p2y = PIVOT1_Y - L1 * Math.cos(solvedTh1);
+    const solvedTh2 = Math.atan2(wx - p2x, -(wy - p2y));
+    return { th1: solvedTh1, th2: solvedTh2, elbowSign: sign };
+  }
+
+  function pushDragSample(drag, nowMs) {
+    drag.history.push({ t: nowMs, th1: theta1, th2: theta2 });
+    while (drag.history.length > 24 && nowMs - drag.history[0].t > 110) {
+      drag.history.shift();
+    }
+  }
+
+  function estimateReleaseOmegas(drag, nowMs) {
+    const hist = drag.history;
+    if (hist.length < 2) return { w1: 0, w2: 0 };
+    const latest = hist[hist.length - 1];
+    // If finger paused still (> 85ms since last move), release cleanly from rest
+    if (nowMs - latest.t > 85) return { w1: 0, w2: 0 };
+
+    // Find anchor sample ~45-65ms ago to smooth out 1-frame pointerup micro-jitter
+    let anchor = hist[0];
+    for (let i = hist.length - 2; i >= 0; i--) {
+      const age = nowMs - hist[i].t;
+      anchor = hist[i];
+      if (age >= 55) break;
+    }
+    const dtSec = (latest.t - anchor.t) * 0.001;
+    if (dtSec < 0.008) return { w1: 0, w2: 0 };
+
+    const d1 = wrapAngle(latest.th1 - anchor.th1);
+    const d2 = wrapAngle(latest.th2 - anchor.th2);
+    const w1 = clampOmega((d1 / dtSec) * 0.92);
+    const w2 = drag.mode === 'arm1' ? clampOmega(omega2) : clampOmega((d2 / dtSec) * 0.95);
+    return {
+      w1: Math.abs(w1) < 0.25 ? 0 : w1,
+      w2: Math.abs(w2) < 0.25 ? 0 : w2
+    };
+  }
+
+  // --- Pointer & Keyboard Interaction ---
+  stage.addEventListener('pointerdown', event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (activePointer) return;
+    ensureAudioUnlocked();
+
+    if (openingPoiseLocked) {
+      clearTimeout(openingReleaseTimer);
+      openingPoiseLocked = false;
+    }
+
+    const hit = pickPendulumPart(event.clientX, event.clientY, event.pointerType);
+    const now = performance.now();
+    if (hit) {
+      event.preventDefault();
+      hideToast();
+      try { stage.setPointerCapture(event.pointerId); } catch {}
+      const catchSpeed = Math.hypot(omega1, omega2);
+      if (catchSpeed > 1.2) triggerCatchTick(catchSpeed);
+      omega1 = 0;
+      if (hit.mode === 'arm2') omega2 = 0;
+
+      const curBend = Math.sin(theta2 - theta1);
+      activePointer = {
+        id: event.pointerId,
+        isGrab: true,
+        mode: hit.mode,
+        grabR: hit.grabR,
+        elbowSign: Math.abs(curBend) > 0.05 ? Math.sign(curBend) : 1,
+        targetTh1: theta1,
+        targetTh2: theta2,
+        history: [{ t: now, th1: theta1, th2: theta2 }],
+        moved: false,
+        startX: event.clientX,
+        startY: event.clientY,
+        downAt: now
+      };
+      stage.classList.add('is-dragging');
+      hideChrome();
+      requestFrame();
+    } else {
+      activePointer = {
+        id: event.pointerId,
+        isGrab: false,
+        moved: false,
+        startX: event.clientX,
+        startY: event.clientY,
+        downAt: now
+      };
+    }
+  });
+
+  stage.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' && !activePointer && event.clientY < 68) {
+      wakeChrome(3200);
+    }
+    if (!activePointer || activePointer.id !== event.pointerId) return;
+
+    const moveDist = Math.hypot(event.clientX - activePointer.startX, event.clientY - activePointer.startY);
+    if (moveDist > 6) activePointer.moved = true;
+    if (!activePointer.isGrab) return;
+
+    const { ro, rd } = screenToRay(event.clientX, event.clientY);
+    const now = performance.now();
+
+    if (activePointer.mode === 'arm1') {
+      const [wx, wy] = rayPlaneZ(ro, rd, Z_ARM1);
+      const dx = wx - PIVOT1_X;
+      const dy = wy - PIVOT1_Y;
+      if (Math.hypot(dx, dy) > 0.04) {
+        const rawAng = Math.atan2(dx, -dy);
+        // If user grabbed the counterweight lobe (grabR < 0), invert direction so counterweight follows finger
+        activePointer.targetTh1 = activePointer.grabR < 0 ? wrapAngle(rawAng + Math.PI) : rawAng;
+      }
+    } else {
+      const [wx, wy] = rayPlaneZ(ro, rd, Z_ARM2);
+      const ik = solveTwoLinkIK(wx, wy, activePointer.grabR, activePointer.elbowSign);
+      activePointer.targetTh1 = ik.th1;
+      activePointer.targetTh2 = ik.th2;
+      activePointer.elbowSign = ik.elbowSign;
+    }
+
+    pushDragSample(activePointer, now);
+    requestFrame();
+  });
+
+  function finishPointer(event, cancelled = false) {
+    if (!activePointer || activePointer.id !== event.pointerId) return;
+    const drag = activePointer;
+    activePointer = null;
+
+    if (drag.isGrab) {
+      stage.classList.remove('is-dragging');
+      const now = performance.now();
+      pushDragSample(drag, now);
+      if (!cancelled && drag.moved) {
+        const rel = estimateReleaseOmegas(drag, now);
+        omega1 = rel.w1;
+        omega2 = rel.w2;
+      } else {
+        omega1 = 0;
+        if (drag.mode === 'arm2') omega2 = 0;
+      }
+      scheduleAudioIdleSuspend();
+      requestFrame();
+    } else if (!cancelled && !drag.moved && performance.now() - drag.downAt < 360) {
+      if (chrome.classList.contains('is-immersive')) {
+        wakeChrome(3500);
+      } else {
+        hideChrome();
+      }
+    }
+  }
+
+  stage.addEventListener('pointerup', event => finishPointer(event, false));
+  stage.addEventListener('pointercancel', event => finishPointer(event, true));
+
+  // Capture-phase keyboard handler wakes chrome before Tab focus traversal & drives keyboard controls
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Tab') {
+      chrome.classList.remove('is-immersive');
+      scheduleChromeHide(4500);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (dialog && dialog.open) return;
+
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const inControl = activeTag === 'BUTTON' || activeTag === 'SELECT' || activeTag === 'INPUT';
+
+    if (event.key === '?' || (event.key === '/' && event.shiftKey)) {
+      event.preventDefault();
+      wakeChrome();
+      dialog.showModal();
+      return;
+    }
+    if (event.key === 'Escape') {
+      wakeChrome(3800);
+      return;
+    }
+    if (event.key === 'm' || event.key === 'M') {
+      event.preventDefault();
+      soundBtn.click();
+      return;
+    }
+    if ((event.key === ' ' && !inControl) || event.key === 'r' || event.key === 'R') {
+      event.preventDefault();
+      restPendulum(true);
+      return;
+    }
+    if (['1', '2', '3'].includes(event.key) || (event.key === 'Enter' && !inControl)) {
+      event.preventDefault();
+      hideChrome();
+      const preset = event.key === 'Enter' ? -1 : Number(event.key) - 1;
+      launchChaoticSpin(preset);
+    }
+  }, { capture: true });
+
+  // --- WebGL 2 Studio 3-Layer CNC Metal & Black Walnut Raytracer (with Canvas 2D Fallback) ---
+  const VERT_SRC = `#version 300 es
+  const vec2 POS[3] = vec2[3](
+    vec2(-1.0, -1.0),
+    vec2( 3.0, -1.0),
+    vec2(-1.0,  3.0)
+  );
+  void main() {
+    gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0);
+  }`;
+
+  const FRAG_SRC = `#version 300 es
+  precision highp float;
+
+  uniform vec2 uRes;
+  uniform vec3 uCamPos;
+  uniform vec3 uCamRight;
+  uniform vec3 uCamUp;
+  uniform vec3 uCamFwd;
+  uniform float uTanHalfFov;
+  uniform vec2 uArm1Trig; // (sin(th1), cos(th1))
+  uniform vec2 uArm2Trig; // (sin(th2), cos(th2))
+
+  out vec4 fragColor;
+
+  const vec2 P1_XY = vec2(0.0, 0.68);
+  const float L1_F = 0.62;
+  const float L2_F = 0.52;
+  const float Z_TOW = -0.155;
+  const float Z_A2 = 0.115;
+  const float Y_DECK = -0.620;
+  const float Y_DESK = -0.820;
+
+  const vec3 BASE_C = vec3(0.0, -0.708, -0.06);
+  const vec3 BASE_H = vec3(0.82, 0.088, 0.44);
+
+  const int MAT_SKY = 0;
+  const int MAT_DESK = 1;
+  const int MAT_FOOT = 2;
+  const int MAT_WOOD = 3;
+  const int MAT_TOWER = 4;
+  const int MAT_ALU1 = 5;
+  const int MAT_ALU2 = 6;
+  const int MAT_BRASS = 7;
+  const int MAT_CHROME = 8;
+  const int MAT_RACE = 9;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  float hash13(vec3 p3) {
+    p3 = fract(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  float vnoise3(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash13(i + vec3(0,0,0)), hash13(i + vec3(1,0,0)), f.x),
+          mix(hash13(i + vec3(0,1,0)), hash13(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x),
+          mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+
+  float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+  }
+
+  vec2 rayAABB(vec3 ro, vec3 rd, vec3 bmin, vec3 bmax) {
+    vec3 safeD = vec3(
+      abs(rd.x) < 1e-7 ? (rd.x < 0.0 ? -1e-7 : 1e-7) : rd.x,
+      abs(rd.y) < 1e-7 ? (rd.y < 0.0 ? -1e-7 : 1e-7) : rd.y,
+      abs(rd.z) < 1e-7 ? (rd.z < 0.0 ? -1e-7 : 1e-7) : rd.z
+    );
+    vec3 invD = 1.0 / safeD;
+    vec3 t0s = (bmin - ro) * invD;
+    vec3 t1s = (bmax - ro) * invD;
+    vec3 tsmaller = min(t0s, t1s);
+    vec3 tbigger = max(t0s, t1s);
+    float tmin = max(max(tsmaller.x, tsmaller.y), max(tsmaller.z, 0.0));
+    float tmax = min(min(tbigger.x, tbigger.y), tbigger.z);
+    return vec2(tmin, tmax);
+  }
+
+  // Exact 45-degree CNC chamfered extrusion of a 2D SDF
+  float extrudeChamfer(float dxy, float dz, float bevel) {
+    return max(max(dxy, dz), (dxy + dz + bevel) * 0.70710678) - 0.0007;
+  }
+
+  float sdRoundBox(vec3 p, vec3 b, float r) {
+    vec3 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+  }
+
+  float sdHex2D(vec2 p, float r) {
+    const vec3 k = vec3(-0.8660254, 0.5, 0.57735027);
+    p = abs(p);
+    p -= 2.0 * min(dot(k.xy, p), 0.0) * k.xy;
+    p -= vec2(clamp(p.x, -k.z * r, k.z * r), r);
+    return length(p) * sign(p.y);
+  }
+
+  // --- Sub-Assembly 1A: Walnut Plinth + Four Elastomer Feet (Flush Tight AABB, 96-step grazing-proof) ---
+  vec2 mapWoodPlinth(vec3 p) {
+    float bestD = sdRoundBox(p - BASE_C, BASE_H, 0.026);
+    float bestM = float(MAT_WOOD);
+
+    vec3 fp = vec3(abs(p.x) - 0.65, p.y + 0.806, abs(p.z + 0.06) - 0.30);
+    float dFoot = max(length(fp.xz) - 0.064, abs(fp.y) - 0.014) - 0.003;
+    if (dFoot < bestD) { bestD = dFoot; bestM = float(MAT_FOOT); }
+
+    return vec2(bestD, bestM);
+  }
+
+  // --- Sub-Assembly 1B: Turned Satin-Brass Escutcheon Plate + Four Corner Screws (Isolated Tight AABB) ---
+  vec2 mapEscutcheon(vec3 p) {
+    vec3 ep = p - vec3(0.0, Y_DECK + 0.007, Z_TOW);
+    vec2 qPlate = abs(ep.xz) - vec2(0.148, 0.112) + 0.022;
+    float dPlate2D = length(max(qPlate, 0.0)) + min(max(qPlate.x, qPlate.y), 0.0) - 0.022;
+    float bestD = extrudeChamfer(dPlate2D, abs(ep.y) - 0.009, 0.004);
+    float bestM = float(MAT_BRASS);
+
+    vec3 sp = vec3(abs(ep.x) - 0.112, ep.y - 0.009, abs(ep.z) - 0.078);
+    float dScrew = extrudeChamfer(length(sp.xz) - 0.013, abs(sp.y) - 0.0045, 0.002);
+    if (dScrew < bestD) { bestD = dScrew; bestM = float(MAT_CHROME); }
+
+    return vec2(bestD, bestM);
+  }
+
+  // --- Sub-Assembly 2: CNC Tapered Dark-Anodized Tower Stanchion (Rear Layer Z = -0.155) ---
+  float sdTowerProfile2D(vec2 xy) {
+    float ty = clamp((xy.y + 0.61) / 1.29, 0.0, 1.0);
+    float halfW = mix(0.104, 0.054, smoothstep(0.0, 0.92, ty));
+    float ySeg = xy.y - clamp(xy.y, -0.612, 0.68);
+    float dPillar2D = length(vec2(max(abs(xy.x) - halfW + 0.018, 0.0), max(ySeg, 0.0))) +
+      min(max(abs(xy.x) - halfW + 0.018, ySeg), 0.0) - 0.018;
+    float dTopBoss = length(xy - P1_XY) - 0.072;
+    return smin(dPillar2D, dTopBoss, 0.024);
+  }
+
+  vec2 mapTower(vec3 p) {
+    float d2D = sdTowerProfile2D(p.xy);
+
+    float dz = abs(p.z - Z_TOW) - 0.045;
+    float dBody = extrudeChamfer(d2D, dz, 0.0085);
+
+    // Recessed vertical CNC fuller pocket on front face of tower
+    float dPocket2D = length(vec2(max(abs(p.x) - 0.015, 0.0), p.y - clamp(p.y, -0.44, 0.45))) - 0.009;
+    float dPocketZ = -(p.z - (Z_TOW + 0.037));
+    float dPocket = max(dPocket2D, dPocketZ);
+    dBody = max(dBody, -dPocket);
+
+    float bestD = dBody;
+    float bestM = float(MAT_TOWER);
+
+    // Rear precision steel spindle boss bridging Z_TOW + 0.045 forward to Pivot 1 (Z = -0.032)
+    float rP1 = length(p.xy - P1_XY);
+    float dSpindle = extrudeChamfer(rP1 - 0.048, abs(p.z - (-0.076)) - 0.042, 0.004);
+    if (dSpindle < bestD) { bestD = dSpindle; bestM = float(MAT_CHROME); }
+
+    return vec2(bestD, bestM);
+  }
+
+  // --- Sub-Assembly 3: Primary CNC Brushed Arm 1 (Local Space, Z = 0.000) + Pivot 1 Bearing ---
+  float sdArm1Profile2D(vec2 p) {
+    float t = clamp((p.y + 0.19) / 0.81, 0.0, 1.0);
+    float halfW = mix(0.068, 0.046, smoothstep(0.0, 0.78, t));
+    float dBeam = length(vec2(p.x, p.y - clamp(p.y, -0.19, L1_F))) - halfW;
+    float dCW = length(p - vec2(0.0, -0.19)) - 0.090;
+    float dP1Boss = length(p) - 0.078;
+    float dP2Boss = length(p - vec2(0.0, L1_F)) - 0.062;
+    float dOuter = smin(smin(dBeam, dCW, 0.028), min(dP1Boss, dP2Boss), 0.022);
+
+    // Precision through-cut CNC weight-relief stadium window
+    float dWindow = length(vec2(p.x, p.y - clamp(p.y, 0.155, 0.465))) - 0.020;
+    return max(dOuter, -dWindow);
+  }
+
+  vec2 mapArm1Local(vec3 p) {
+    float d2 = sdArm1Profile2D(p.xy);
+    float dArm = extrudeChamfer(d2, abs(p.z) - 0.029, 0.0075);
+
+    // Recessed lathe-turned circular counterweight pocket at (0, -0.19)
+    float rCW = length(p.xy - vec2(0.0, -0.19));
+    float dCWPocket = max(rCW - 0.052, 0.021 - abs(p.z));
+    dArm = max(dArm, -dCWPocket);
+
+    float bestD = dArm;
+    float bestM = float(MAT_ALU1);
+
+    // Pivot 1 Turned Satin-Brass Bearing Collar
+    float r1 = length(p.xy);
+    float dCollar1 = extrudeChamfer(r1 - 0.058, abs(p.z) - 0.041, 0.005);
+    // Carve ball-bearing raceway step on front & back of brass collar
+    float dRaceCut1 = max(abs(r1 - 0.036) - 0.0075, 0.035 - abs(p.z));
+    dCollar1 = max(dCollar1, -dRaceCut1);
+    if (dCollar1 < bestD) { bestD = dCollar1; bestM = float(MAT_BRASS); }
+
+    // Dark shielded ball-bearing raceway seal ring
+    float dSeal1 = max(abs(r1 - 0.036) - 0.0072, abs(p.z) - 0.0365);
+    if (dSeal1 < bestD) { bestD = dSeal1; bestM = float(MAT_RACE); }
+
+    // Polished Chrome Pivot 1 Center Cap Screw with recessed Hex Allen Socket
+    float dCap1 = extrudeChamfer(r1 - 0.027, abs(p.z) - 0.047, 0.004);
+    float dHex1 = max(sdHex2D(p.xy, 0.0115), 0.039 - p.z);
+    dCap1 = max(dCap1, -dHex1);
+    if (dCap1 < bestD) { bestD = dCap1; bestM = float(MAT_CHROME); }
+
+    // Rear Satin-Brass Bearing Flange at Pivot 2 (p.y = L1_F)
+    float r2 = length(p.xy - vec2(0.0, L1_F));
+    float dFlange2 = extrudeChamfer(r2 - 0.046, abs(p.z) - 0.037, 0.0045);
+    if (dFlange2 < bestD) { bestD = dFlange2; bestM = float(MAT_BRASS); }
+
+    return vec2(bestD, bestM);
+  }
+
+  // --- Sub-Assembly 4: Secondary CNC Brushed Arm 2 (Local Space around Z = +0.115) + Pivot 2 Bearing ---
+  float sdArm2Profile2D(vec2 p) {
+    float t = clamp((p.y + 0.105) / 0.625, 0.0, 1.0);
+    float halfW = mix(0.046, 0.036, smoothstep(0.0, 0.72, t));
+    float dBeam = length(vec2(p.x, p.y - clamp(p.y, -0.105, L2_F))) - halfW;
+    float dJointBoss = length(p) - 0.055;
+    float dTipBoss = length(p - vec2(0.0, L2_F)) - 0.048;
+    return smin(dBeam, min(dJointBoss, dTipBoss), 0.018);
+  }
+
+  vec2 mapArm2Local(vec3 p) {
+    float d2 = sdArm2Profile2D(p.xy);
+    float dArm = extrudeChamfer(d2, abs(p.z) - 0.025, 0.0068);
+
+    // Recessed CNC spine fuller groove along y in [0.115, 0.395]
+    float dFuller2D = length(vec2(p.x, p.y - clamp(p.y, 0.115, 0.395))) - 0.0125;
+    float dFuller = max(dFuller2D, 0.019 - abs(p.z));
+    dArm = max(dArm, -dFuller);
+
+    float bestD = dArm;
+    float bestM = float(MAT_ALU2);
+
+    // Flush-inlaid Turned Satin-Brass Inertia Weight Medallion at Arm 2 Tip (0, L2_F)
+    float rTip = length(p.xy - vec2(0.0, L2_F));
+    float dTipBrass = extrudeChamfer(rTip - 0.025, abs(p.z) - 0.0272, 0.0032);
+    if (dTipBrass < bestD) { bestD = dTipBrass; bestM = float(MAT_BRASS); }
+
+    // Hardened Chrome Spacer Axle bridging Z gap between Arm 1 and Arm 2 (local z in [-0.082, -0.022])
+    float rJ = length(p.xy);
+    float dAxle = max(rJ - 0.025, abs(p.z + 0.052) - 0.032);
+    if (dAxle < bestD) { bestD = dAxle; bestM = float(MAT_CHROME); }
+
+    // Front Turned Satin-Brass Bearing Collar at Pivot 2
+    float dCollar2 = extrudeChamfer(rJ - 0.045, abs(p.z - 0.002) - 0.033, 0.0045);
+    float dRaceCut2 = max(abs(rJ - 0.028) - 0.0058, 0.030 - p.z);
+    dCollar2 = max(dCollar2, -dRaceCut2);
+    if (dCollar2 < bestD) { bestD = dCollar2; bestM = float(MAT_BRASS); }
+
+    // Dark shielded ball-bearing raceway seal ring
+    float dSeal2 = max(abs(rJ - 0.028) - 0.0055, abs(p.z - 0.029) - 0.003);
+    if (dSeal2 < bestD) { bestD = dSeal2; bestM = float(MAT_RACE); }
+
+    // Front Polished Chrome Cap Screw with recessed Hex Allen Socket
+    float dCap2 = extrudeChamfer(rJ - 0.0205, abs(p.z - 0.003) - 0.038, 0.0035);
+    float dHex2 = max(sdHex2D(p.xy, 0.009), 0.034 - p.z);
+    dCap2 = max(dCap2, -dHex2);
+    if (dCap2 < bestD) { bestD = dCap2; bestM = float(MAT_CHROME); }
+
+    return vec2(bestD, bestM);
+  }
+
+  // Fast global shadow/AO distance field
+  float mapShadowCasters(vec3 p, vec2 n1, vec2 u1, vec2 p2World, vec2 n2, vec2 u2) {
+    float dPlinth = sdRoundBox(p - BASE_C, BASE_H, 0.026);
+
+    float ty = clamp((p.y + 0.61) / 1.29, 0.0, 1.0);
+    float hw = mix(0.104, 0.058, ty);
+    float dTow = max(max(abs(p.x) - hw, abs(p.y - 0.04) - 0.68), abs(p.z - Z_TOW) - 0.046);
+
+    vec2 q1 = vec2(dot(p.xy - P1_XY, n1), dot(p.xy - P1_XY, u1));
+    float dA1 = max(sdArm1Profile2D(q1), abs(p.z) - 0.030);
+
+    vec2 q2 = vec2(dot(p.xy - p2World, n2), dot(p.xy - p2World, u2));
+    float dA2 = max(sdArm2Profile2D(q2), abs(p.z - Z_A2) - 0.026);
+    float dAx = max(length(p.xy - p2World) - 0.032, abs(p.z - 0.058) - 0.085);
+
+    return min(min(dPlinth, dTow), min(dA1, min(dA2, dAx)));
+  }
+
+  // Analytic multi-plane softbox area shadow for upper mechanism (zero beading, infinite reach, smooth penumbra)
+  float calcUpperSoftShadow(vec3 hitP, vec3 lightDir, vec2 n1, vec2 u1, vec2 p2World, vec2 n2, vec2 u2, float softScale) {
+    float sh = 1.0;
+    float invLz = 1.0 / max(lightDir.z, 0.05);
+
+    // 1. Tower Stanchion planes (front/mid/rear Z-slices so base & desk have zero seam gap)
+    if (abs(hitP.z - Z_TOW) > 0.056 || hitP.y < Y_DECK + 0.005) {
+      for (int s = -1; s <= 1; s++) {
+        float zP = Z_TOW + float(s) * 0.032;
+        float t = (zP - hitP.z) * invLz;
+        if (t > 0.025) {
+          vec2 q = hitP.xy + lightDir.xy * t;
+          float d = sdTowerProfile2D(q);
+          float pen = (0.006 + 0.054 * t) * softScale;
+          sh = min(sh, smoothstep(-pen, pen, d));
+        }
+      }
+    }
+
+    // 2. Primary CNC Arm 1 + Pivot 1 Bearing Collar (at Z = 0.000, preserves CNC cutout window light!)
+    if (abs(hitP.z) > 0.052 || hitP.y < Y_DECK + 0.005) {
+      float t = (0.0 - hitP.z) * invLz;
+      if (t > 0.025) {
+        vec2 q = hitP.xy + lightDir.xy * t;
+        vec2 qL1 = vec2(dot(q - P1_XY, n1), dot(q - P1_XY, u1));
+        float d = min(sdArm1Profile2D(qL1), length(q - P1_XY) - 0.058);
+        float pen = (0.005 + 0.054 * t) * softScale;
+        sh = min(sh, smoothstep(-pen, pen, d));
+      }
+    }
+
+    // 3. Pivot 2 Axle Spacer bridging Z = 0.035..0.090
+    if (hitP.z < 0.034) {
+      float t = (0.060 - hitP.z) * invLz;
+      if (t > 0.015) {
+        vec2 q = hitP.xy + lightDir.xy * t;
+        float d = length(q - p2World) - 0.028;
+        float pen = (0.004 + 0.048 * t) * softScale;
+        sh = min(sh, smoothstep(-pen, pen, d));
+      }
+    }
+
+    // 4. Secondary CNC Arm 2 + Pivot 2 Bearing Collar (at Z = +0.115)
+    if (abs(hitP.z - Z_A2) > 0.048 || hitP.y < Y_DECK + 0.005) {
+      float t = (Z_A2 - hitP.z) * invLz;
+      if (t > 0.025) {
+        vec2 q = hitP.xy + lightDir.xy * t;
+        vec2 qL2 = vec2(dot(q - p2World, n2), dot(q - p2World, u2));
+        float d = min(sdArm2Profile2D(qL2), length(q - p2World) - 0.046);
+        float pen = (0.005 + 0.054 * t) * softScale;
+        sh = min(sh, smoothstep(-pen, pen, d));
+      }
+    }
+
+    return sh;
+  }
+
+  float calcAO(vec3 pos, vec3 nor, vec2 n1, vec2 u1, vec2 p2World, vec2 n2, vec2 u2) {
+    float occ = 0.0;
+    float sca = 1.0;
+    for (int i = 1; i <= 3; i++) {
+      float h = 0.018 * float(i);
+      float d = mapShadowCasters(pos + h * nor, n1, u1, p2World, n2, u2);
+      occ += (h - d) * sca;
+      sca *= 0.65;
+    }
+    return clamp(1.0 - 3.2 * occ, 0.22, 1.0);
+  }
+
+  vec3 studioEnv(vec3 d) {
+    float y = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 col = mix(vec3(0.15, 0.14, 0.135), vec3(0.56, 0.555, 0.54), smoothstep(0.28, 0.78, y));
+
+    // Overhead diffused studio softbox
+    vec3 topDir = normalize(vec3(-0.18, 0.92, 0.34));
+    float topBox = smoothstep(0.76, 0.93, dot(d, topDir));
+    col += vec3(1.55, 1.51, 1.44) * topBox;
+
+    // Front-left key softbox strip (lights bevels & brushed faces)
+    vec3 keyDir = normalize(vec3(-0.56, 0.42, 0.71));
+    float keyBox = smoothstep(0.80, 0.95, dot(d, keyDir));
+    col += vec3(1.32, 1.29, 1.24) * keyBox;
+
+    // Cool subtle right rim light
+    vec3 rimDir = normalize(vec3(0.76, 0.35, 0.54));
+    float rimBox = smoothstep(0.84, 0.97, dot(d, rimDir));
+    col += vec3(0.88, 0.93, 1.02) * rimBox;
+
+    // Studio black negative-fill flags on left/right horizon for high-contrast metal definition
+    float negFlag = smoothstep(0.55, 0.88, abs(d.x)) * (1.0 - abs(d.y));
+    col *= (1.0 - 0.58 * negFlag);
+
+    // Warm walnut table bounce from below
+    float warmBounce = smoothstep(0.05, -0.55, d.y);
+    col = mix(col, vec3(0.24, 0.17, 0.12), warmBounce * 0.52);
+
+    return col;
+  }
+
+  vec3 shadeWalnut(vec3 p, vec3 n, vec3 v, float shadow, float ao) {
+    // Natural quarter-sawn & crown cathedral grain of oiled American Black Walnut along X plank axis
+    vec3 wp = vec3(p.x * 1.35 + 0.4, p.y * 24.0, (p.z + 0.06) * 9.2);
+    float bend = (p.z + 0.08) * (p.z + 0.08) * 2.2 + vnoise3(vec3(p.x * 1.6, p.y * 8.0, p.z * 4.5)) * 0.72 + vnoise3(wp * 2.6) * 0.20;
+    float ring = sin((wp.z * 1.55 + wp.y * 0.62 + bend * 2.8) * 3.14159);
+    float grain = smoothstep(-0.85, 0.85, ring);
+    float fiber = vnoise3(vec3(p.x * 18.0, p.y * 140.0, p.z * 130.0));
+    float pore = smoothstep(0.68, 0.88, vnoise3(vec3(p.x * 26.0, p.y * 190.0, p.z * 180.0)));
+
+    vec3 darkHeart = vec3(0.080, 0.048, 0.031);
+    vec3 warmSap = vec3(0.156, 0.098, 0.061);
+    vec3 albedo = mix(darkHeart, warmSap, grain * 0.68 + fiber * 0.22) * (1.0 - pore * 0.20);
+
+    vec3 keyL = normalize(vec3(-0.34, 0.78, 0.52));
+    float ndl = max(0.0, dot(n, keyL));
+    vec3 h = normalize(keyL + v);
+    float spec = pow(max(0.0, dot(n, h)), 42.0) * 0.22;
+
+    float amb = 0.44 + 0.24 * max(0.0, n.y);
+    return (albedo * (amb * ao + ndl * 0.82 * shadow) + vec3(1.0, 0.96, 0.90) * spec * shadow);
+  }
+
+  vec3 acesTonemap(vec3 x) {
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+  }
+
+  void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+    vec3 ro = uCamPos;
+    vec3 rd = normalize(uCamFwd + (uv.x * 2.0 * uTanHalfFov) * uCamRight + (uv.y * 2.0 * uTanHalfFov) * uCamUp);
+
+    vec2 u1 = vec2(uArm1Trig.x, -uArm1Trig.y);
+    vec2 n1 = vec2(uArm1Trig.y, uArm1Trig.x);
+    vec2 p2World = P1_XY + L1_F * u1;
+    vec2 u2 = vec2(uArm2Trig.x, -uArm2Trig.y);
+    vec2 n2 = vec2(uArm2Trig.y, uArm2Trig.x);
+
+    float bestT = 1e9;
+    int bestMat = MAT_SKY;
+    vec3 bestN = vec3(0.0, 1.0, 0.0);
+    vec3 bestLocalP = vec3(0.0);
+    vec3 bestLocalN = vec3(0.0, 0.0, 1.0);
+
+    // 1. Studio Desk Plane
+    if (rd.y < -1e-5) {
+      float td = (Y_DESK - ro.y) / rd.y;
+      if (td > 0.05 && td < 24.0) {
+        bestT = td;
+        bestMat = MAT_DESK;
+        bestN = vec3(0.0, 1.0, 0.0);
+      }
+    }
+
+    // 2A. Walnut Plinth + Elastomer Feet (Flush Tight AABB at Y_DECK = -0.620, 96-step grazing-proof)
+    {
+      vec2 tb = rayAABB(ro, rd, vec3(-0.826, -0.824, -0.506), vec3(0.826, -0.6194, 0.386));
+      if (tb.x < tb.y && tb.x < bestT) {
+        float t = max(0.05, tb.x);
+        float limit = min(tb.y, bestT);
+        for (int i = 0; i < 96; i++) {
+          if (t > limit) break;
+          vec2 m = mapWoodPlinth(ro + rd * t);
+          if (m.x < 0.00055) {
+            bestT = t;
+            bestMat = int(m.y + 0.5);
+            vec3 hp = ro + rd * t;
+            const vec2 e = vec2(1.0, -1.0) * 0.0008;
+            bestN = normalize(
+              e.xyy * mapWoodPlinth(hp + e.xyy).x +
+              e.yyx * mapWoodPlinth(hp + e.yyx).x +
+              e.yxy * mapWoodPlinth(hp + e.yxy).x +
+              e.xxx * mapWoodPlinth(hp + e.xxx).x
+            );
+            bestLocalP = hp;
+            break;
+          }
+          t += max(0.00075, m.x * 0.90);
+        }
+      }
+    }
+
+    // 2B. Brass Mounting Escutcheon Plate + Corner Screws (Isolated Tight AABB on Walnut Deck)
+    {
+      vec2 tb = rayAABB(ro, rd, vec3(-0.160, -0.622, -0.278), vec3(0.160, -0.588, -0.032));
+      if (tb.x < tb.y && tb.x < bestT) {
+        float t = max(0.05, tb.x);
+        float limit = min(tb.y, bestT);
+        for (int i = 0; i < 36; i++) {
+          if (t > limit) break;
+          vec2 m = mapEscutcheon(ro + rd * t);
+          if (m.x < 0.00050) {
+            bestT = t;
+            bestMat = int(m.y + 0.5);
+            vec3 hp = ro + rd * t;
+            const vec2 e = vec2(1.0, -1.0) * 0.0007;
+            bestN = normalize(
+              e.xyy * mapEscutcheon(hp + e.xyy).x +
+              e.yyx * mapEscutcheon(hp + e.yyx).x +
+              e.yxy * mapEscutcheon(hp + e.yxy).x +
+              e.xxx * mapEscutcheon(hp + e.xxx).x
+            );
+            bestLocalP = hp;
+            break;
+          }
+          t += max(0.0008, m.x * 0.88);
+        }
+      }
+    }
+
+    // 3. Rear Dark-Anodized CNC Tower Stanchion (Tight AABB)
+    {
+      vec2 tb = rayAABB(ro, rd, vec3(-0.125, -0.620, -0.212), vec3(0.125, 0.768, -0.028));
+      if (tb.x < tb.y && tb.x < bestT) {
+        float t = max(0.05, tb.x);
+        float limit = min(tb.y, bestT);
+        for (int i = 0; i < 38; i++) {
+          if (t > limit) break;
+          vec2 m = mapTower(ro + rd * t);
+          if (m.x < 0.0006) {
+            bestT = t;
+            bestMat = int(m.y + 0.5);
+            vec3 hp = ro + rd * t;
+            const vec2 e = vec2(1.0, -1.0) * 0.0008;
+            bestN = normalize(
+              e.xyy * mapTower(hp + e.xyy).x +
+              e.yyx * mapTower(hp + e.yyx).x +
+              e.yxy * mapTower(hp + e.yxy).x +
+              e.xxx * mapTower(hp + e.xxx).x
+            );
+            bestLocalP = hp;
+            bestLocalN = bestN;
+            break;
+          }
+          t += max(0.0010, m.x * 0.86);
+        }
+      }
+    }
+
+    // 4. Middle Layer: Primary CNC Arm 1 + Pivot 1 Bearing (Tight Rotated OBB)
+    {
+      vec3 roL = vec3(dot(ro.xy - P1_XY, n1), dot(ro.xy - P1_XY, u1), ro.z);
+      vec3 rdL = vec3(dot(rd.xy, n1), dot(rd.xy, u1), rd.z);
+      vec2 tb = rayAABB(roL, rdL, vec3(-0.102, -0.295, -0.055), vec3(0.102, 0.695, 0.055));
+      if (tb.x < tb.y && tb.x < bestT) {
+        float t = max(0.05, tb.x);
+        float limit = min(tb.y, bestT);
+        for (int i = 0; i < 42; i++) {
+          if (t > limit) break;
+          vec3 pL = roL + rdL * t;
+          vec2 m = mapArm1Local(pL);
+          if (m.x < 0.00055) {
+            bestT = t;
+            bestMat = int(m.y + 0.5);
+            const vec2 e = vec2(1.0, -1.0) * 0.0007;
+            vec3 nL = normalize(
+              e.xyy * mapArm1Local(pL + e.xyy).x +
+              e.yyx * mapArm1Local(pL + e.yyx).x +
+              e.yxy * mapArm1Local(pL + e.yxy).x +
+              e.xxx * mapArm1Local(pL + e.xxx).x
+            );
+            bestLocalP = pL;
+            bestLocalN = nL;
+            bestN = normalize(vec3(nL.x * n1 + nL.y * u1, nL.z));
+            break;
+          }
+          t += max(0.0009, m.x * 0.85);
+        }
+      }
+    }
+
+    // 5. Front Layer: Secondary CNC Arm 2 + Pivot 2 Bearing & Axle Spacer (Tight Rotated OBB)
+    {
+      vec3 roL = vec3(dot(ro.xy - p2World, n2), dot(ro.xy - p2World, u2), ro.z - Z_A2);
+      vec3 rdL = vec3(dot(rd.xy, n2), dot(rd.xy, u2), rd.z);
+      vec2 tb = rayAABB(roL, rdL, vec3(-0.068, -0.165, -0.090), vec3(0.068, 0.582, 0.048));
+      if (tb.x < tb.y && tb.x < bestT) {
+        float t = max(0.05, tb.x);
+        float limit = min(tb.y, bestT);
+        for (int i = 0; i < 42; i++) {
+          if (t > limit) break;
+          vec3 pL = roL + rdL * t;
+          vec2 m = mapArm2Local(pL);
+          if (m.x < 0.00050) {
+            bestT = t;
+            bestMat = int(m.y + 0.5);
+            const vec2 e = vec2(1.0, -1.0) * 0.00065;
+            vec3 nL = normalize(
+              e.xyy * mapArm2Local(pL + e.xyy).x +
+              e.yyx * mapArm2Local(pL + e.yyx).x +
+              e.yxy * mapArm2Local(pL + e.yxy).x +
+              e.xxx * mapArm2Local(pL + e.xxx).x
+            );
+            bestLocalP = pL;
+            bestLocalN = nL;
+            bestN = normalize(vec3(nL.x * n2 + nL.y * u2, nL.z));
+            break;
+          }
+          t += max(0.00085, m.x * 0.85);
+        }
+      }
+    }
+
+    // --- Studio Shading, Anisotropic Brushed Metals, Soft Shadows & Reflections ---
+    vec2 screenNorm = (gl_FragCoord.xy / uRes) - vec2(0.5, 0.53);
+    float vig = clamp(length(screenNorm * vec2(0.95, 1.05)), 0.0, 1.0);
+    vec3 sweepCol = mix(vec3(0.595, 0.568, 0.526), vec3(0.355, 0.336, 0.312), smoothstep(0.05, 0.92, vig));
+
+    vec3 col = sweepCol;
+    vec3 keyL = normalize(vec3(-0.34, 0.78, 0.52));
+    vec3 viewV = -rd;
+
+    if (bestMat == MAT_DESK) {
+      vec3 hitP = ro + rd * bestT;
+      // Continuous softbox shadow of upper tower & rotating arms (zero beading, zero range cutoff)
+      float shUpper = calcUpperSoftShadow(hitP, keyL, n1, u1, p2World, n2, u2, 1.38);
+
+      // Analytic 2D rounded-box contact AO directly under walnut plinth + 4 elastomer feet
+      vec2 qContact = abs(hitP.xz - BASE_C.xz) - (BASE_H.xz - 0.026);
+      float dContact = length(max(qContact, 0.0)) + min(max(qContact.x, qContact.y), 0.0) - 0.026;
+      float underAO = mix(0.28, 1.0, smoothstep(-0.04, 0.13, dContact));
+
+      float dFeet2D = length(vec2(abs(hitP.x) - 0.65, abs(hitP.z + 0.06) - 0.30)) - 0.064;
+      float feetAO = mix(0.58, 1.0, smoothstep(-0.02, 0.065, dFeet2D));
+
+      // Smooth large-softbox diffused cast shadow of walnut plinth (eliminates sharp point-light rectangle edge)
+      vec2 plinthShift = BASE_C.xz - keyL.xz * (0.115 / keyL.y);
+      vec2 qCast = abs(hitP.xz - plinthShift) - (BASE_H.xz - 0.026);
+      float dCast = length(max(qCast, 0.0)) + min(max(qCast.x, qCast.y), 0.0) - 0.026;
+      float plinthSoftSh = mix(0.68, 1.0, smoothstep(-0.14, 0.36, dCast));
+
+      float occ = min(underAO * feetAO, plinthSoftSh) * (0.76 + 0.24 * shUpper);
+      float grain = (hash12(floor(hitP.xz * 250.0)) - 0.5) * 0.008;
+      float fade = smoothstep(2.1, 6.6, length(hitP.xz));
+      col = mix((sweepCol + grain) * occ, sweepCol, fade);
+    } else if (bestMat != MAT_SKY) {
+      vec3 hitP = ro + rd * bestT;
+      float sh = calcUpperSoftShadow(hitP + bestN * 0.003, keyL, n1, u1, p2World, n2, u2, 1.0);
+      float ao = calcAO(hitP, bestN, n1, u1, p2World, n2, u2);
+
+      if (bestMat == MAT_FOOT) {
+        float ndl = max(0.0, dot(bestN, keyL));
+        col = vec3(0.036, 0.035, 0.034) * (0.4 + 0.75 * ndl * sh) * ao;
+      } else if (bestMat == MAT_WOOD) {
+        vec3 woodCol = shadeWalnut(hitP, bestN, viewV, sh, ao);
+        float ndv = max(0.0, dot(bestN, viewV));
+        float clearFres = 0.035 + 0.18 * pow(1.0 - ndv, 5.0);
+        vec3 reflCol = studioEnv(reflect(rd, bestN));
+        col = mix(woodCol, reflCol * 0.55 * (0.55 + 0.45 * sh), clearFres * smoothstep(-0.1, 0.75, bestN.y));
+      } else if (bestMat == MAT_RACE) {
+        float ndl = max(0.0, dot(bestN, keyL));
+        col = vec3(0.055, 0.058, 0.062) * (0.45 + 0.7 * ndl * sh) * ao;
+      } else if (bestMat == MAT_TOWER) {
+        // Bead-blasted dark satin-anodized titanium gunmetal tower
+        float isChamfer = 1.0 - smoothstep(0.86, 0.97, abs(bestLocalN.z));
+        vec3 baseMetal = vec3(0.118, 0.124, 0.134);
+        float micro = (hash12(floor(bestLocalP.xy * 520.0)) - 0.5) * 0.012;
+        vec3 refl = studioEnv(reflect(rd, bestN));
+        float ndl = max(0.0, dot(bestN, keyL));
+        vec3 hVec = normalize(keyL + viewV);
+        float spec = pow(max(0.0, dot(bestN, hVec)), mix(24.0, 72.0, isChamfer)) * mix(0.28, 0.75, isChamfer);
+        col = (baseMetal + micro) * (0.48 * ao + 0.75 * ndl * sh) + refl * mix(0.18, 0.36, isChamfer) * ao + vec3(0.95, 0.97, 1.0) * spec * (0.35 + 0.65 * sh);
+      } else if (bestMat == MAT_ALU1 || bestMat == MAT_ALU2) {
+        // Aerospace CNC Brushed Titanium-Silver Aluminum with 45-deg diamond-cut polished chamfer bevels
+        vec2 armU = bestMat == MAT_ALU1 ? u1 : u2;
+        vec2 armN = bestMat == MAT_ALU1 ? n1 : n2;
+        float faceFlat = smoothstep(0.88, 0.98, abs(bestLocalN.z));
+        float isChamfer = 1.0 - faceFlat;
+
+        // Longitudinal fine brushed grain on beam, radial lathe brushing inside Arm 1 counterweight pocket
+        bool inCWPocket = (bestMat == MAT_ALU1) && (length(bestLocalP.xy - vec2(0.0, -0.19)) < 0.053) && (abs(bestLocalP.z) < 0.024);
+        float grainCoord = inCWPocket
+          ? length(bestLocalP.xy - vec2(0.0, -0.19)) * 680.0
+          : bestLocalP.x * 640.0;
+        float brushNoise = (sin(grainCoord) * 0.5 + sin(grainCoord * 2.7 + 1.3) * 0.3 + (hash12(vec2(floor(grainCoord * 1.4), floor(bestLocalP.y * 80.0))) - 0.5) * 0.5) * 0.028 * faceFlat;
+
+        vec3 tangWorld;
+        if (inCWPocket) {
+          vec2 d = bestLocalP.xy - vec2(0.0, -0.19);
+          vec2 rt = length(d) > 1e-4 ? normalize(vec2(-d.y, d.x)) : vec2(1.0, 0.0);
+          tangWorld = normalize(vec3(rt.x * armN + rt.y * armU, 0.0));
+        } else {
+          tangWorld = normalize(vec3(armU, 0.0));
+        }
+
+        // Perturb reflection vector slightly across the brushing grooves for realistic anisotropic satin spread
+        vec3 crossDir = normalize(cross(bestN, tangWorld));
+        vec3 nPerturbed = normalize(bestN + crossDir * (brushNoise * 1.9));
+        vec3 reflDir = reflect(rd, mix(bestN, nPerturbed, faceFlat));
+        vec3 envCol = studioEnv(reflDir);
+
+        // If Arm 1 is looking forward toward Arm 2, tint reflection slightly when Arm 2 passes right in front
+        if (bestMat == MAT_ALU1 && reflDir.z > 0.15) {
+          float tA2 = (Z_A2 - hitP.z) / reflDir.z;
+          vec3 pAtA2 = hitP + reflDir * tA2;
+          vec2 q2 = vec2(dot(pAtA2.xy - p2World, n2), dot(pAtA2.xy - p2World, u2));
+          float dA2 = sdArm2Profile2D(q2);
+          float occ2 = 1.0 - smoothstep(-0.01, 0.035, dA2);
+          envCol = mix(envCol, vec3(0.42, 0.43, 0.45), occ2 * 0.55);
+        }
+
+        // Anisotropic Ward-like specular band + diamond-cut chamfer softbox glint
+        vec3 hVec = normalize(keyL + viewV);
+        float tDotH = dot(tangWorld, hVec);
+        float aniso = sqrt(max(0.0, 1.0 - tDotH * tDotH));
+        float anisoSpec = pow(aniso, 18.0) * max(0.0, dot(bestN, keyL)) * 0.48 * faceFlat;
+        float chamferGlint = pow(max(0.0, dot(reflect(rd, bestN), keyL)), 68.0) * (0.35 + 0.85 * isChamfer);
+
+        float ndv = max(0.0, dot(bestN, viewV));
+        vec3 f0 = vec3(0.76, 0.775, 0.795) + brushNoise;
+        vec3 fres = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0);
+
+        float shadowFactor = 0.54 + 0.46 * sh;
+        col = envCol * fres * ao * shadowFactor +
+          vec3(0.96, 0.97, 0.99) * anisoSpec * (0.4 + 0.6 * sh) +
+          vec3(1.0, 0.99, 0.96) * chamferGlint * (0.45 + 0.55 * sh);
+      } else if (bestMat == MAT_BRASS) {
+        // Turned Satin-Brass Collars, Escutcheon & Inertia Medallion (Sunburst Radial Lathe Sheen)
+        vec2 radP = bestLocalP.xy;
+        if (abs(bestLocalP.y - L1_F) < 0.12) radP = bestLocalP.xy - vec2(0.0, L1_F);
+        else if (abs(bestLocalP.y - L2_F) < 0.10 && hitP.z > 0.06) radP = bestLocalP.xy - vec2(0.0, L2_F);
+
+        float rLen = length(radP);
+        vec2 rt = rLen > 1e-4 ? vec2(-radP.y, radP.x) / rLen : vec2(1.0, 0.0);
+        vec3 latheTang = normalize(vec3(rt, 0.001));
+        float ringGrain = sin(rLen * 920.0) * 0.018;
+
+        float ndv = max(0.0, dot(bestN, viewV));
+        vec3 f0 = vec3(0.91, 0.73, 0.36) + ringGrain;
+        vec3 fres = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0);
+
+        vec3 reflCol = studioEnv(reflect(rd, bestN));
+        vec3 hVec = normalize(keyL + viewV);
+        float tDotH = dot(latheTang, hVec);
+        float sunAniso = pow(sqrt(max(0.0, 1.0 - tDotH * tDotH)), 14.0) * max(0.0, dot(bestN, keyL)) * 0.52;
+        float glint = pow(max(0.0, dot(reflect(rd, bestN), keyL)), 64.0) * 0.55;
+
+        col = reflCol * fres * ao * (0.55 + 0.45 * sh) +
+          vec3(1.0, 0.88, 0.58) * (sunAniso + glint) * (0.4 + 0.6 * sh);
+      } else {
+        // MAT_CHROME: Mirror-polished stainless cap screws (with recessed hex Allen socket) & axle spacer
+        float ndv = max(0.0, dot(bestN, viewV));
+        vec3 f0 = vec3(0.80, 0.81, 0.83);
+        vec3 fres = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0);
+        vec3 reflDir = reflect(rd, bestN);
+        vec3 reflCol = studioEnv(reflDir);
+        float glint = pow(max(0.0, dot(reflDir, keyL)), 84.0) * 0.65;
+        col = reflCol * fres * ao * (0.55 + 0.45 * sh) + vec3(1.0, 0.99, 0.96) * glint * (0.4 + 0.6 * sh);
+      }
+    }
+
+    // ACES Filmic Tone Mapping + sRGB Gamma + Triangular-PDF (TPDF) Dither (zero concentric banding)
+    col = acesTonemap(col * 1.05);
+    col = pow(col, vec3(1.0 / 2.2));
+    float dither = (hash12(gl_FragCoord.xy) - hash12(gl_FragCoord.xy + vec2(17.3, 29.7))) / 255.0;
+    fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+  }`;
+
+  let gl = null;
+  let glProg = null;
+  let glVao = null;
+  let glUniforms = null;
+  let ctx2d = null;
+
+  function compileShader(context, type, src) {
+    const sh = context.createShader(type);
+    context.shaderSource(sh, src);
+    context.compileShader(sh);
+    if (!context.getShaderParameter(sh, context.COMPILE_STATUS)) {
+      context.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
+
+  function initRenderer() {
+    try {
+      gl = stage.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false
+      });
+    } catch {
+      gl = null;
+    }
+
+    if (gl) {
+      const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+      const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      if (vs && fs) {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          glProg = prog;
+          glVao = gl.createVertexArray();
+          glUniforms = {
+            uRes: gl.getUniformLocation(prog, 'uRes'),
+            uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
+            uCamRight: gl.getUniformLocation(prog, 'uCamRight'),
+            uCamUp: gl.getUniformLocation(prog, 'uCamUp'),
+            uCamFwd: gl.getUniformLocation(prog, 'uCamFwd'),
+            uTanHalfFov: gl.getUniformLocation(prog, 'uTanHalfFov'),
+            uArm1Trig: gl.getUniformLocation(prog, 'uArm1Trig'),
+            uArm2Trig: gl.getUniformLocation(prog, 'uArm2Trig')
+          };
+          return;
+        }
+        gl.deleteProgram(prog);
+      }
+      gl = null;
+    }
+    ctx2d = stage.getContext('2d');
+  }
+
+  stage.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  });
+  stage.addEventListener('webglcontextrestored', () => {
+    initRenderer();
+    resizeStage();
+    requestFrame();
+  });
+
+  function resizeStage() {
+    viewWidth = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
+    viewHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800);
+    const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Strict <= 8.0 MP budget (well below 16.7 MP R186 limit)
+    const maxScale = Math.sqrt(8_000_000 / (viewWidth * viewHeight));
+    pixelRatio = Math.min(rawDpr, maxScale);
+    const pw = Math.max(1, Math.round(viewWidth * pixelRatio));
+    const ph = Math.max(1, Math.round(viewHeight * pixelRatio));
+    if (stage.width !== pw || stage.height !== ph) {
+      stage.width = pw;
+      stage.height = ph;
+    }
+    updateCamera();
+  }
+
+  function renderWebGL() {
+    gl.viewport(0, 0, stage.width, stage.height);
+    gl.useProgram(glProg);
+    gl.bindVertexArray(glVao);
+    gl.uniform2f(glUniforms.uRes, stage.width, stage.height);
+    gl.uniform3fv(glUniforms.uCamPos, camState.pos);
+    gl.uniform3fv(glUniforms.uCamRight, camState.right);
+    gl.uniform3fv(glUniforms.uCamUp, camState.up);
+    gl.uniform3fv(glUniforms.uCamFwd, camState.fwd);
+    gl.uniform1f(glUniforms.uTanHalfFov, camState.tanHalfFov);
+    gl.uniform2f(glUniforms.uArm1Trig, Math.sin(theta1), Math.cos(theta1));
+    gl.uniform2f(glUniforms.uArm2Trig, Math.sin(theta2), Math.cos(theta2));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function drawBearingCollar2D(c, x, y, rOuter, rInner) {
+    const g = c.createLinearGradient(x - rOuter, y - rOuter, x + rOuter, y + rOuter);
+    g.addColorStop(0, '#f3d285');
+    g.addColorStop(0.5, '#b88938');
+    g.addColorStop(1, '#e8c26b');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, rOuter, 0, Math.PI * 2);
+    c.fill();
+
+    c.strokeStyle = 'rgba(34, 36, 38, 0.72)';
+    c.lineWidth = Math.max(1.2, rOuter * 0.14);
+    c.beginPath();
+    c.arc(x, y, (rOuter + rInner) * 0.52, 0, Math.PI * 2);
+    c.stroke();
+
+    const cap = c.createLinearGradient(x - rInner, y - rInner, x + rInner, y + rInner);
+    cap.addColorStop(0, '#f8fafc');
+    cap.addColorStop(0.55, '#9ea5ae');
+    cap.addColorStop(1, '#dfe4ea');
+    c.fillStyle = cap;
+    c.beginPath();
+    c.arc(x, y, rInner, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  function renderCanvas2DFallback() {
+    if (!ctx2d) return;
+    const c = ctx2d;
+    c.save();
+    c.scale(pixelRatio, pixelRatio);
+
+    const bgGrad = c.createRadialGradient(
+      viewWidth * 0.48, viewHeight * 0.44, viewHeight * 0.06,
+      viewWidth * 0.5, viewHeight * 0.5, Math.max(viewWidth, viewHeight) * 0.76
+    );
+    bgGrad.addColorStop(0, '#dad4ca');
+    bgGrad.addColorStop(1, '#a39d93');
+    c.fillStyle = bgGrad;
+    c.fillRect(0, 0, viewWidth, viewHeight);
+
+    const jp = jointPositions();
+
+    // 1. Rear Layer: Tapered Dark-Anodized Tower & Walnut Plinth
+    const [towTopX, towTopY, towSc] = worldToScreen(0, PIVOT1_Y, Z_TOWER);
+    const [towBotX, towBotY] = worldToScreen(0, -0.62, Z_TOWER);
+    const topW = 0.056 * towSc;
+    const botW = 0.104 * towSc;
+    const towGrad = c.createLinearGradient(towTopX - botW, towTopY, towTopX + botW, towTopY);
+    towGrad.addColorStop(0, '#2c2f33');
+    towGrad.addColorStop(0.38, '#5e646c');
+    towGrad.addColorStop(1, '#232629');
+    c.fillStyle = towGrad;
+    c.beginPath();
+    c.moveTo(towTopX - topW, towTopY);
+    c.lineTo(towTopX + topW, towTopY);
+    c.lineTo(towBotX + botW, towBotY);
+    c.lineTo(towBotX - botW, towBotY);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.arc(towTopX, towTopY, 0.068 * towSc, 0, Math.PI * 2);
+    c.fill();
+
+    const [bL, bT] = worldToScreen(-0.82, -0.62, 0.36);
+    const [bR, bB] = worldToScreen(0.82, -0.80, 0.36);
+    c.fillStyle = 'rgba(20, 18, 16, 0.25)';
+    c.beginPath();
+    c.roundRect(bL - 10, bT + 10, (bR - bL) + 20, Math.max(24, bB - bT + 10), 14);
+    c.fill();
+
+    const woodGrad = c.createLinearGradient(bL, bT, bL, bB);
+    woodGrad.addColorStop(0, '#5c3c28');
+    woodGrad.addColorStop(0.38, '#432a1b');
+    woodGrad.addColorStop(1, '#29180e');
+    c.fillStyle = woodGrad;
+    c.beginPath();
+    c.roundRect(bL, bT, bR - bL, Math.max(22, bB - bT), 10);
+    c.fill();
+
+    // 2. Middle Layer: Primary CNC Brushed Arm 1
+    const [p1x, p1y, sc1] = worldToScreen(jp.p1x, jp.p1y, Z_ARM1);
+    const [cwx, cwy] = worldToScreen(jp.cw1x, jp.cw1y, Z_ARM1);
+    const [p2x1, p2y1] = worldToScreen(jp.p2x, jp.p2y, Z_ARM1);
+    const ang1 = Math.atan2(p2y1 - cwy, p2x1 - cwx);
+    const len1 = Math.hypot(p2x1 - cwx, p2y1 - cwy);
+
+    c.save();
+    c.translate(cwx, cwy);
+    c.rotate(ang1);
+    const arm1Grad = c.createLinearGradient(0, -0.08 * sc1, len1, 0.08 * sc1);
+    arm1Grad.addColorStop(0, '#bfc5cc');
+    arm1Grad.addColorStop(0.45, '#eef1f4');
+    arm1Grad.addColorStop(1, '#9fa6ae');
+    c.fillStyle = arm1Grad;
+    c.strokeStyle = '#f8fafc';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(-0.08 * sc1, -0.062 * sc1, len1 + 0.14 * sc1, 0.124 * sc1, 0.062 * sc1);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 0.086 * sc1, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    drawBearingCollar2D(c, p1x, p1y, 0.058 * sc1, 0.026 * sc1);
+
+    // 3. Front Layer: Secondary CNC Brushed Arm 2
+    const [p2x2, p2y2, sc2] = worldToScreen(jp.p2x, jp.p2y, Z_ARM2);
+    const [t2x, t2y] = worldToScreen(jp.tail2x, jp.tail2y, Z_ARM2);
+    const [tipx, tipy] = worldToScreen(jp.tip2x, jp.tip2y, Z_ARM2);
+    const ang2 = Math.atan2(tipy - t2y, tipx - t2x);
+    const len2 = Math.hypot(tipx - t2x, tipy - t2y);
+
+    // Drop shadow of Arm 2
+    c.save();
+    c.translate(t2x + 5, t2y + 7);
+    c.rotate(ang2);
+    c.fillStyle = 'rgba(22, 24, 26, 0.22)';
+    c.beginPath();
+    c.roundRect(-0.04 * sc2, -0.044 * sc2, len2 + 0.088 * sc2, 0.088 * sc2, 0.044 * sc2);
+    c.fill();
+    c.restore();
+
+    c.save();
+    c.translate(t2x, t2y);
+    c.rotate(ang2);
+    const arm2Grad = c.createLinearGradient(0, -0.05 * sc2, len2, 0.05 * sc2);
+    arm2Grad.addColorStop(0, '#c6ccd3');
+    arm2Grad.addColorStop(0.5, '#f4f6f9');
+    arm2Grad.addColorStop(1, '#a7aeb6');
+    c.fillStyle = arm2Grad;
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.roundRect(-0.042 * sc2, -0.043 * sc2, len2 + 0.090 * sc2, 0.086 * sc2, 0.043 * sc2);
+    c.fill();
+    c.stroke();
+    c.restore();
+
+    // Brass tip inertia weight plug + Pivot 2 brass bearing collar
+    c.fillStyle = '#d7ad56';
+    c.beginPath();
+    c.arc(tipx, tipy, 0.024 * sc2, 0, Math.PI * 2);
+    c.fill();
+
+    drawBearingCollar2D(c, p2x2, p2y2, 0.045 * sc2, 0.020 * sc2);
+
+    c.restore();
+  }
+
+  function drawScene() {
+    if (gl && glProg) renderWebGL();
+    else renderCanvas2DFallback();
+  }
+
+  // --- Animation Loop with True Idle Power Sleep (0% CPU/GPU at Rest) ---
+  let rafId = 0;
+  let lastFrameMs = 0;
+
+  function tick(nowMs) {
+    rafId = 0;
+    if (document.visibilityState === 'hidden') {
+      lastFrameMs = 0;
+      return;
+    }
+    const dt = lastFrameMs > 0 ? (nowMs - lastFrameMs) * 0.001 : 1 / 60;
+    lastFrameMs = nowMs;
+
+    stepPhysics(dt);
+    drawScene();
+
+    if (isMotionActive()) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      lastFrameMs = 0;
+      scheduleAudioIdleSuspend();
+    }
+  }
+
+  function requestFrame() {
+    if (rafId || document.visibilityState === 'hidden') return;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', () => {
+    resizeStage();
+    drawScene();
+    requestFrame();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastFrameMs = 0;
+      silenceBearingAudio();
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    } else {
+      resizeStage();
+      drawScene();
+      if (soundEnabled && audioUnlocked && isMotionActive() && audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => updateBearingAudio(omega1, omega2)).catch(() => {});
+      }
+      requestFrame();
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    clearTimeout(chromeTimer);
+    clearTimeout(toastTimer);
+    clearTimeout(audioSuspendTimer);
+    clearTimeout(openingReleaseTimer);
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (audioCtx && audioCtx.state !== 'closed') {
+      audioCtx.close().catch(() => {});
+      audioCtx = null;
+      audioRig = null;
+    }
+  });
+
+  // Boot sequence
+  translate();
+  initRenderer();
+  resizeStage();
+  drawScene();
+  scheduleChromeHide(3200);
+  requestFrame();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'chaos-pendulum-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
