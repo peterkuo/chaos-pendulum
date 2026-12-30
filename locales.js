@@ -49,7 +49,7 @@ const messages = {
     "fullscreenEnter": "Full screen",
     "fullscreenExit": "Exit full screen",
     "guideTitle": "How to interact",
-    "guideBody": "Grab the outer arm, brass joint, or counterweight to position or catch the pendulum mid-flight, or flick and release for continuous chaotic flips. Tap empty space anytime to show or hide the top bar.",
+    "guideBody": "Grab the outer arm, brass joint, or counterweight to position or catch the pendulum mid-flight, or flick and release for continuous chaotic flips. Tap empty space anytime to show or hide the top bar. You can also import a real photo as the backdrop in Help (or drag and paste an image), then adjust framing and depth blur and lock it onto your desk.",
     "audioHint": "On phones and tablets, turn off Silent mode to hear the subtle ball-bearing spin. Keys: 1–3 or Enter spin, Space rests, M toggles sound.",
     "shareText": "Chaotic Pendulum — flick a precision CNC metal double pendulum and watch pure deterministic chaos unfold."
   },
@@ -101,7 +101,7 @@ const messages = {
     "fullscreenEnter": "全螢幕沉浸",
     "fullscreenExit": "退出全螢幕",
     "guideTitle": "把玩方式",
-    "guideBody": "直接按住副擺臂、黃銅關節或主臂配重即可自由擺位，也能在高速翻飛時伸手接住；順勢一甩放手即可展開連續空翻。輕點空白背景可隨時喚回或隱藏頂列。",
+    "guideBody": "直接按住副擺臂、黃銅關節或主臂配重即可自由擺位，也能在高速翻飛時伸手接住；順勢一甩放手即可展開連續空翻。輕點空白背景可隨時喚回或隱藏頂列；亦可在「？」選單匯入實景照片當背景（支援拖放或貼上圖片），透過「調整構圖」對齊桌面位置與景深柔焦後鎖定。",
     "audioHint": "手機與平板請關閉實體靜音鍵以聽見細緻滾珠軸承聲。鍵盤：1–3 或 Enter 甩動、空白鍵靜止、M 切換靜音。",
     "shareText": "混沌擺 — 親手撥動精密金屬雙擺，靜看永不重複的翻飛流光與機械慣性。"
   },
@@ -153,7 +153,7 @@ const messages = {
     "fullscreenEnter": "全屏沉浸",
     "fullscreenExit": "退出全屏",
     "guideTitle": "把玩方式",
-    "guideBody": "直接按住副摆臂、黄铜关节或主臂配重即可自由摆位，也能在高速翻飞时伸手接住；顺势一甩松手即可展开连续空翻。轻点空白处可随时唤回或隐藏顶栏。",
+    "guideBody": "直接按住副摆臂、黄铜关节或主臂配重即可自由摆位，也能在高速翻飞时伸手接住；顺势一甩松手即可展开连续空翻。轻点空白处可随时唤回或隐藏顶栏；也可在“？”菜单导入实景照片作为背景（支持拖放或粘贴图片），通过“调整构图”对齐桌面位置与景深柔焦后锁定。",
     "audioHint": "手机与平板请关闭实体静音键以听见细致滚珠轴承声。键盘：1–3 或 Enter 甩动、空格键静止、M 切换静音。",
     "shareText": "混沌摆 — 亲手拨动精密金属双摆，静看永不重复的翻飞流光与机械惯性。"
   },
@@ -205,7 +205,7 @@ const messages = {
     "fullscreenEnter": "全画面表示",
     "fullscreenExit": "全画面を終了",
     "guideTitle": "遊び方",
-    "guideBody": "先端アームや真鍮ジョイントをつかんで角度を決めるか、回転中に手で受け止められます。勢いよく払って離すと予測不能な連続宙返りが始まります。余白をタップすると上部バーの表示・非表示を切り替えられます。",
+    "guideBody": "先端アームや真鍮ジョイントをつかんで角度を決めるか、回転中に手で受け止められます。勢いよく払って離すと予測不能な連続宙返りが始まります。余白をタップすると上部バーの表示・非表示を切り替えられます。「？」メニューから実景写真を背景に読み込むこともでき（ドラッグ＆ドロップや貼り付けにも対応）、「構図を調整」で机の位置と背景ぼかしを合わせて固定できます。",
     "audioHint": "スマートフォンではマナーモードを解除すると精密ベアリングの回転音が聞こえます。キー操作：1〜3・Enterで回転、Spaceで静止、Mで消音。",
     "shareText": "カオス振り子 — 削り出し金属の二重振り子を弾き、二度と繰り返さない回転と光の反射を眺める卓上オブジェ。"
   },
@@ -257,7 +257,7 @@ const messages = {
     "fullscreenEnter": "전체 화면",
     "fullscreenExit": "전체 화면 종료",
     "guideTitle": "조작 방법",
-    "guideBody": "바깥쪽 팔, 황동 관절 또는 균형추를 잡아 원하는 각도로 놓거나 회전 중에 손으로 잡아 멈출 수 있습니다. 가볍게 튕겨 놓으면 예측할 수 없는 연속 회전이 펼쳐집니다. 빈 공간을 탭하면 상단 바를 표시하거나 숨깁니다.",
+    "guideBody": "바깥쪽 팔, 황동 관절 또는 균형추를 잡아 원하는 각도로 놓거나 회전 중에 손으로 잡아 멈출 수 있습니다. 가볍게 튕겨 놓으면 예측할 수 없는 연속 회전이 펼쳐집니다. 빈 공간을 탭하면 상단 바를 표시하거나 숨깁니다. 도움말(?)에서 실제 사진을 배경으로 불러오고(드래그 앤 드롭·붙여넣기 지원) ‘구도 조정’으로 책상 위치와 배경 흐림을 맞춘 뒤 고정할 수도 있습니다.",
     "audioHint": "휴대폰과 태블릿에서는 무음 모드를 해제해야 정밀 볼베어링 회전음이 들립니다. 키보드: 1–3 또는 Enter 회전, Space 정지, M 음소거.",
     "shareText": "카오스 진자 — 정밀 가공 금속 이중 진자를 튕겨 매 순간 달라지는 카오스 궤적을 감상하세요."
   },
@@ -309,7 +309,7 @@ const messages = {
     "fullscreenEnter": "Pantalla completa",
     "fullscreenExit": "Salir de pantalla completa",
     "guideTitle": "Cómo interactuar",
-    "guideBody": "Sujeta el brazo exterior, la articulación de latón o el contrapeso para colocarlo o atraparlo en pleno giro, o lánzalo con un gesto para provocar giros caóticos continuos. Toca el fondo vacío para mostrar u ocultar la barra superior.",
+    "guideBody": "Sujeta el brazo exterior, la articulación de latón o el contrapeso para colocarlo o atraparlo en pleno giro, o lánzalo con un gesto para provocar giros caóticos continuos. Toca el fondo vacío para mostrar u ocultar la barra superior. En Ayuda (?) también puedes importar una foto real como fondo (o arrastrar y pegar una imagen) y ajustar el encuadre y el desenfoque antes de bloquearlo sobre tu mesa.",
     "audioHint": "En móviles y tabletas, desactiva el modo silencio para oír el giro del rodamiento. Teclas: 1–3 o Enter impulsar, Espacio detener, M sonido.",
     "shareText": "Péndulo Caótico — impulsa un péndulo doble de metal mecanizado y contempla el caos puro en movimiento."
   },
@@ -361,7 +361,7 @@ const messages = {
     "fullscreenEnter": "Tela cheia",
     "fullscreenExit": "Sair da tela cheia",
     "guideTitle": "Como interagir",
-    "guideBody": "Segure o braço externo, a junta de latão ou o contrapeso para posicionar ou segurar o pêndulo em pleno giro, ou lance com o dedo para ver piruetas caóticas contínuas. Toque no fundo vazio para mostrar ou ocultar a barra superior.",
+    "guideBody": "Segure o braço externo, a junta de latão ou o contrapeso para posicionar ou segurar o pêndulo em pleno giro, ou lance com o dedo para ver piruetas caóticas contínuas. Toque no fundo vazio para mostrar ou ocultar a barra superior. Em Ajuda (?), você também pode importar uma foto real como fundo (ou arrastar e colar uma imagem) e ajustar o enquadramento e o desfoque para alinhar à mesa.",
     "audioHint": "No celular ou tablet, desative o modo silencioso para ouvir o giro suave do rolamento. Teclas: 1–3 ou Enter girar, Espaço parar, M som.",
     "shareText": "Pêndulo Caótico — impulsione um pêndulo duplo de metal usinado e observe o movimento caótico puro."
   },
@@ -413,7 +413,7 @@ const messages = {
     "fullscreenEnter": "Plein écran",
     "fullscreenExit": "Quitter le plein écran",
     "guideTitle": "Comment manipuler",
-    "guideBody": "Saisissez le bras extérieur, l’axe en laiton ou le contrepoids pour l’orienter ou l’attraper en plein vol, ou lancez-le d’un geste vif pour déclencher des retournements chaotiques. Touchez le fond pour afficher ou masquer la barre supérieure.",
+    "guideBody": "Saisissez le bras extérieur, l’axe en laiton ou le contrepoids pour l’orienter ou l’attraper en plein vol, ou lancez-le d’un geste vif pour déclencher des retournements chaotiques. Touchez le fond pour afficher ou masquer la barre supérieure. Dans l’Aide (?), vous pouvez aussi importer une photo réelle en arrière-plan (ou glisser-déposer et coller une image), puis ajuster le cadrage et le flou avant de verrouiller.",
     "audioHint": "Sur mobile, désactivez le mode silencieux pour entendre le murmure du roulement à billes. Clavier : 1–3 ou Entrée lancer, Espace arrêter, M son.",
     "shareText": "Pendule Chaotique — lancez un double pendule en métal brossé et observez une mécanique chaotique hypnotique."
   },
@@ -465,7 +465,7 @@ const messages = {
     "fullscreenEnter": "Vollbild",
     "fullscreenExit": "Vollbild beenden",
     "guideTitle": "Bedienung",
-    "guideBody": "Greife den äußeren Arm, das Messinggelenk oder das Gegengewicht, um das Pendel auszurichten oder mitten im Schwung aufzufangen, oder schnippe es für chaotische Überschläge an. Ein Tipp ins Leere blendet die Kopfleiste ein oder aus.",
+    "guideBody": "Greife den äußeren Arm, das Messinggelenk oder das Gegengewicht, um das Pendel auszurichten oder mitten im Schwung aufzufangen, oder schnippe es für chaotische Überschläge an. Ein Tipp ins Leere blendet die Kopfleiste ein oder aus. Über die Hilfe (?) kannst du zudem ein echtes Foto als Hintergrund importieren (auch per Drag-and-drop oder Einfügen) sowie Bildausschnitt und Unschärfe passend zum Tisch ausrichten und sperren.",
     "audioHint": "Auf Smartphones den Stummmodus ausschalten, um das feine Kugellagersurren zu hören. Tasten: 1–3 oder Enter Schwung, Leertaste Ruhe, M Ton.",
     "shareText": "Chaospendel — schnippe ein präzises CNC-Doppelpendel aus gebürstetem Metall an und erlebe echtes deterministisches Chaos."
   },
@@ -517,7 +517,7 @@ const messages = {
     "fullscreenEnter": "Schermo intero",
     "fullscreenExit": "Esci da schermo intero",
     "guideTitle": "Come interagire",
-    "guideBody": "Afferra il braccio esterno, lo snodo in ottone o il contrappeso per posizionarlo o bloccarlo al volo, oppure lancialo con un tocco per innescare capovolgimenti caotici. Tocca lo sfondo vuoto per mostrare o nascondere la barra superiore.",
+    "guideBody": "Afferra il braccio esterno, lo snodo in ottone o il contrappeso per posizionarlo o bloccarlo al volo, oppure lancialo con un tocco per innescare capovolgimenti caotici. Tocca lo sfondo vuoto per mostrare o nascondere la barra superiore. Nella Guida (?) puoi anche importare una foto reale come sfondo (o trascinare e incollare un’immagine), regolare inquadratura e sfocatura sul tavolo e bloccare la posizione.",
     "audioHint": "Su telefono o tablet disattiva il silenzioso per sentire il fruscio del cuscinetto a sfere. Tasti: 1–3 o Invio spinta, Spazio ferma, M audio.",
     "shareText": "Pendolo Caotico — lancia un doppio pendolo in metallo spazzolato e osserva il movimento caotico reale."
   },
@@ -569,7 +569,7 @@ const messages = {
     "fullscreenEnter": "Полный экран",
     "fullscreenExit": "Выйти из полного экрана",
     "guideTitle": "Как управлять",
-    "guideBody": "Возьмитесь за внешнее плечо, латунный шарнир или противовес, чтобы задать угол или поймать маятник на лету, либо резко толкните его для серии хаотических кувырков. Касание фона скрывает или возвращает верхнюю панель.",
+    "guideBody": "Возьмитесь за внешнее плечо, латунный шарнир или противовес, чтобы задать угол или поймать маятник на лету, либо резко толкните его для серии хаотических кувырков. Касание фона скрывает или возвращает верхнюю панель. В меню «Справка» (?) можно загрузить реальное фото для фона (или перетащить и вставить изображение), настроить кадрирование и размытие под стол и закрепить позицию.",
     "audioHint": "На телефоне отключите беззвучный режим, чтобы слышать мягкий шелест шарикоподшипника. Клавиши: 1–3 или Enter запуск, Пробел стоп, M звук.",
     "shareText": "Хаотический маятник — раскрутите точный двойной маятник из фрезерованного металла и наблюдайте живой хаос."
   },
@@ -621,7 +621,7 @@ const messages = {
     "fullscreenEnter": "Tam ekran",
     "fullscreenExit": "Tam ekrandan çık",
     "guideTitle": "Nasıl kullanılır",
-    "guideBody": "Dış kolu, pirinç mafsalı veya karşı ağırlığı tutarak konumlandırın, dönüş sırasında havada yakalayın ya da hızlıca savurup bırakarak kaotik taklaları izleyin. Üst çubuğu göstermek veya gizlemek için boş alana dokunun.",
+    "guideBody": "Dış kolu, pirinç mafsalı veya karşı ağırlığı tutarak konumlandırın, dönüş sırasında havada yakalayın ya da hızlıca savurup bırakarak kaotik taklaları izleyin. Üst çubuğu göstermek veya gizlemek için boş alana dokunun. Yardım (?) menüsünden gerçek bir fotoğrafı arka plan olarak içe aktarabilir (veya sürükleyip yapıştırabilir), kadrajı ve alan derinliğini masanıza göre ayarlayıp kilitleyebilirsiniz.",
     "audioHint": "Telefon ve tablette ince bilyalı rulman sesini duymak için sessiz modu kapatın. Tuşlar: 1–3 veya Enter döndür, Boşluk durdur, M ses.",
     "shareText": "Kaotik Sarkaç — hassas işlenmiş metal çift sarkacı savurun ve asla tekrarlanmayan kaotik dönüşü izleyin."
   },
@@ -673,7 +673,7 @@ const messages = {
     "fullscreenEnter": "ملء الشاشة",
     "fullscreenExit": "إنهاء ملء الشاشة",
     "guideTitle": "طريقة التفاعل",
-    "guideBody": "أمسك الذراع الخارجية أو المفصل النحاسي أو ثقل الموازنة لضبط الزاوية أو إمساك البندول أثناء دورانه، أو ادفعه سريعًا واتركه لمشاهدة الشقلبات الفوضوية المتواصلة. المس الخلفية الفارغة لإظهار الشريط العلوي أو إخفائه.",
+    "guideBody": "أمسك الذراع الخارجية أو المفصل النحاسي أو ثقل الموازنة لضبط الزاوية أو إمساك البندول أثناء دورانه، أو ادفعه سريعًا واتركه لمشاهدة الشقلبات الفوضوية المتواصلة. المس الخلفية الفارغة لإظهار الشريط العلوي أو إخفائه. كما يمكنك من قائمة المساعدة (؟) استيراد صورة حقيقية كخلفية (أو سحب صورة ولصقها)، ثم ضبط التأطير وعزل الخلفية لمحاذاتها مع مكتبك وتثبيتها.",
     "audioHint": "على الهاتف أو الجهاز اللوحي، أوقف الوضع الصامت لسماع دوران المحمل المعدني الدقيق. المفاتيح: 1–3 أو Enter للدفع، المسافة للإيقاف، M للصوت.",
     "shareText": "البندول الفوضوي — ادفع بندولًا مزدوجًا من المعدن المصقول وتأمل حركة الفوضى الفيزيائية التي لا تتكرر."
   },
@@ -725,7 +725,7 @@ const messages = {
     "fullscreenEnter": "फ़ुल स्क्रीन",
     "fullscreenExit": "फ़ुल स्क्रीन से बाहर",
     "guideTitle": "कैसे चलाएँ",
-    "guideBody": "बाहरी भुजा, पीतल के जोड़ या प्रतिभार को पकड़कर कोण सेट करें या घूमते हुए बीच में पकड़ लें; तेज़ी से झटका देकर छोड़ने पर लगातार अराजक कलाबाज़ियाँ दिखेंगी। ऊपर की पट्टी दिखाने या छिपाने के लिए खाली जगह पर टैप करें।",
+    "guideBody": "बाहरी भुजा, पीतल के जोड़ या प्रतिभार को पकड़कर कोण सेट करें या घूमते हुए बीच में पकड़ लें; तेज़ी से झटका देकर छोड़ने पर लगातार अराजक कलाबाज़ियाँ दिखेंगी। ऊपर की पट्टी दिखाने या छिपाने के लिए खाली जगह पर टैप करें। सहायता (?) मेन्यू से आप असली फ़ोटो को पृष्ठभूमि में लगा सकते हैं (ड्रैग-ड्रॉप या पेस्ट भी समर्थित है) और फ़्रेमिंग व धुंधलापन मेज़ के अनुसार सेट करके लॉक कर सकते हैं।",
     "audioHint": "फ़ोन पर बॉल-बेयरिंग की सूक्ष्म आवाज़ सुनने के लिए साइलेंट मोड बंद करें। कुंजियाँ: 1–3 या Enter घुमाएँ, Space रोकें, M ध्वनि।",
     "shareText": "अराजक लोलक — सटीक धातु दोहरे लोलक को घुमाएँ और कभी न दोहराने वाली गति देखें।"
   },
@@ -777,7 +777,7 @@ const messages = {
     "fullscreenEnter": "পূর্ণ স্ক্রিন",
     "fullscreenExit": "পূর্ণ স্ক্রিন বন্ধ করুন",
     "guideTitle": "কীভাবে ব্যবহার করবেন",
-    "guideBody": "বাইরের বাহু, পিতলের সংযোগ বা কাউন্টারওয়েট ধরে কোণ ঠিক করুন কিংবা ঘূর্ণনের মাঝে হাত দিয়ে থামান; জোরে টেনে ছাড়লে টানা বিশৃঙ্খল ডিগবাজি শুরু হবে। উপরের বার দেখাতে বা লুকাতে ফাঁকা জায়গায় ট্যাপ করুন।",
+    "guideBody": "বাইরের বাহু, পিতলের সংযোগ বা কাউন্টারওয়েট ধরে কোণ ঠিক করুন কিংবা ঘূর্ণনের মাঝে হাত দিয়ে থামান; জোরে টেনে ছাড়লে টানা বিশৃঙ্খল ডিগবাজি শুরু হবে। উপরের বার দেখাতে বা লুকাতে ফাঁকা জায়গায় ট্যাপ করুন। সহায়তা (?) মেনু থেকে বাস্তব ছবি পটভূমি হিসেবে যোগ করতে পারেন (ড্র্যাগ-অ্যান্ড-ড্রপ বা পেস্টও করা যায়) এবং ফ্রেমিং ও ঝাপসা ভাব টেবিলের সাথে মিলিয়ে লক করতে পারেন।",
     "audioHint": "ফোনে সূক্ষ্ম বল-বিয়ারিং শব্দ শুনতে সাইলেন্ট মোড বন্ধ রাখুন। কীবোর্ড: 1–3 বা Enter ঘোরান, Space স্থির, M শব্দ।",
     "shareText": "বিশৃঙ্খল দোলক — নিখুঁত ধাতব দ্বৈত দোলক ঘুরিয়ে দেখুন কখনো পুনরাবৃত্তি না হওয়া গতি।"
   },
@@ -829,7 +829,7 @@ const messages = {
     "fullscreenEnter": "Layar penuh",
     "fullscreenExit": "Keluar layar penuh",
     "guideTitle": "Cara bermain",
-    "guideBody": "Pegang lengan luar, sendi kuningan, atau pemberat untuk mengatur posisi maupun menangkap bandul saat berputar cepat, atau sentakkan untuk memicu putaran kaotik beruntun. Ketuk area kosong untuk menampilkan atau menyembunyikan bilah atas.",
+    "guideBody": "Pegang lengan luar, sendi kuningan, atau pemberat untuk mengatur posisi maupun menangkap bandul saat berputar cepat, atau sentakkan untuk memicu putaran kaotik beruntun. Ketuk area kosong untuk menampilkan atau menyembunyikan bilah atas. Di menu Bantuan (?), Anda juga dapat mengimpor foto asli sebagai latar (atau seret dan tempel gambar), lalu mengatur komposisi serta efek buram agar menyatu dengan meja sebelum menguncinya.",
     "audioHint": "Di ponsel atau tablet, matikan mode senyap agar dengung halus bantalan bola terdengar. Tombol: 1–3 atau Enter putar, Spasi hentikan, M suara.",
     "shareText": "Bandul Kaotik — sentakkan bandul ganda logam presisi dan nikmati gerak kaotik yang tak pernah berulang."
   },
@@ -881,7 +881,7 @@ const messages = {
     "fullscreenEnter": "Toàn màn hình",
     "fullscreenExit": "Thoát toàn màn hình",
     "guideTitle": "Cách tương tác",
-    "guideBody": "Giữ tay đòn ngoài, khớp đồng hoặc đối trọng để đặt góc hay bắt giữ con lắc đang xoay nhanh, hoặc vẩy nhẹ rồi thả để tạo chuỗi nhào lộn hỗn loạn. Chạm vùng trống để hiện hoặc ẩn thanh trên.",
+    "guideBody": "Giữ tay đòn ngoài, khớp đồng hoặc đối trọng để đặt góc hay bắt giữ con lắc đang xoay nhanh, hoặc vẩy nhẹ rồi thả để tạo chuỗi nhào lộn hỗn loạn. Chạm vùng trống để hiện hoặc ẩn thanh trên. Trong mục Hướng dẫn (?), bạn cũng có thể nhập ảnh thật làm nền (hỗ trợ kéo thả hoặc dán ảnh), căn chỉnh bố cục và độ mờ hậu cảnh khớp với mặt bàn rồi khóa lại.",
     "audioHint": "Trên điện thoại, hãy tắt chế độ im lặng để nghe tiếng vòng bi kim loại xoay êm. Phím: 1–3 hoặc Enter xoay, Space dừng, M âm thanh.",
     "shareText": "Con lắc Hỗn loạn — vẩy con lắc kép kim loại phay CNC và ngắm chuyển động hỗn loạn không bao giờ lặp lại."
   },
@@ -933,7 +933,7 @@ const messages = {
     "fullscreenEnter": "เต็มหน้าจอ",
     "fullscreenExit": "ออกจากเต็มหน้าจอ",
     "guideTitle": "วิธีเล่น",
-    "guideBody": "จับแขนด้านนอก ข้อต่อทองเหลือง หรือตุ้มถ่วงเพื่อจัดมุมหรือคว้าหยุดกลางอากาศ หรือสะบัดแล้วปล่อยเพื่อดูการตีลังกาไร้รูปแบบซ้ำ แตะพื้นที่ว่างเพื่อแสดงหรือซ่อนแถบด้านบน",
+    "guideBody": "จับแขนด้านนอก ข้อต่อทองเหลือง หรือตุ้มถ่วงเพื่อจัดมุมหรือคว้าหยุดกลางอากาศ หรือสะบัดแล้วปล่อยเพื่อดูการตีลังกาไร้รูปแบบซ้ำ แตะพื้นที่ว่างเพื่อแสดงหรือซ่อนแถบด้านบน นอกจากนี้ยังนำเข้ารูปถ่ายจริงเป็นพื้นหลังได้ในเมนูวิธีใช้ (?) (รองรับการลากวางและวางรูปภาพ) พร้อมปรับองค์ประกอบและระยะชัดลึกให้เข้ากับโต๊ะแล้วล็อกตำแหน่งได้",
     "audioHint": "บนมือถือหรือแท็บเล็ต โปรดปิดโหมดเงียบเพื่อฟังเสียงลูกปืนโลหะหมุนเบา ๆ ปุ่มลัด: 1–3 หรือ Enter หมุน, Space หยุดนิ่ง, M เสียง",
     "shareText": "ลูกตุ้มโกลาหล — สะบัดลูกตุ้มคู่โลหะกลึงพิเศษและชมจังหวะการหมุนแบบโกลาหลที่ไม่ซ้ำเดิม"
   }

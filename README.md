@@ -3,8 +3,9 @@
 A tactile, full-screen CNC metal double pendulum desk sculpture for phones, tablets, and desktop browsers. Grab the outer blade, brass bearing joint, or counterweight to position or catch the pendulum mid-flight, or flick and release to watch deterministic chaos unfold with brushed chamfer highlights and subtle ball-bearing spin audio.
 
 - **Zero clutter & zero computer trail lines**: No neon trajectory lines, parameter sliders, formulas, or mode buttons on the stage. The top bar gently fades away while you watch or play; tap empty background space (or press `Tab`, `Esc`, or `?`) anytime to bring it back.
+- **Real-photo optical desk backdrop & framing lock (`v002`)**: Import, drag-and-drop, or paste a photo of your own desk in **?** — the brushed CNC aluminum arms, brass bearings, and walnut plinth reflect your room’s ambient light and cast seamless contact and cutout-blade shadows directly onto the photo. Align position, scale, and depth-of-field blur in Framing mode, then lock to grab and flick the arms right on your desk.
 - **Desktop shortcuts**: Press `1`–`3` or `Enter` to launch distinct chaotic spins, `Space` or `R` to rest the pendulum, `M` to toggle bearing audio, `?` for Help, and `Ctrl+S` / `⌘S` to download the standalone offline HTML file.
-- **100% offline & private**: Zero external runtime CDNs, 3D models, images, or audio files. Only your language and sound preferences are stored locally in `localStorage`.
+- **100% offline & private**: Zero external runtime CDNs, 3D models, images, or audio files. Only your language, sound preferences, and optional local backdrop photo (`IndexedDB`) are stored locally on your device.
 
 ## Page views
 

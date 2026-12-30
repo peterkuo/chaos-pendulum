@@ -190,6 +190,18 @@
     if (!inside) dialog.close();
   });
 
+  // --- Real Photo Optical Backdrop & Framing Lock (v002) ---
+  const backdrop = typeof createRealBackdrop === 'function' ? createRealBackdrop({
+    slug: 'chaos-pendulum',
+    mode: 'webgl',
+    dialog,
+    stageEl: stage,
+    showToast,
+    onChange: () => requestFrame(),
+    onEnterFraming: () => hideChrome(),
+    onExitFraming: () => scheduleChromeHide(2600)
+  }) : null;
+
   // --- Procedural Web Audio Precision Ball-Bearing & Aerodynamic Synthesizer (R192 / R194) ---
   let audioCtx = null;
   let audioUnlocked = false;
@@ -444,10 +456,13 @@
         area.setAttribute('readonly', '');
         area.style.position = 'fixed';
         area.style.opacity = '0';
-        document.body.append(area);
+        const host = (dialog && dialog.open) ? dialog : document.body;
+        host.append(area);
+        area.focus({ preventScroll: true });
         area.select();
         const ok = document.execCommand('copy');
         area.remove();
+        shareBtn.focus({ preventScroll: true });
         showToast(ok ? t.shareCopied : t.shareFailed);
       } catch {
         showToast(t.shareFailed);
@@ -730,10 +745,12 @@
   };
 
   calmBtn.onclick = () => {
+    if (dialog && dialog.open) dialog.close();
+    hideChrome();
     restPendulum(true);
   };
 
-  globalThis.webAppCanReload = () => !activePointer;
+  globalThis.webAppCanReload = () => !activePointer && !(backdrop && backdrop.isFraming());
 
   // --- Camera Setup (Studio 85mm Medium-Telephoto Oblique Elevated Perspective) ---
   let viewWidth = window.innerWidth || 1280;
@@ -801,8 +818,9 @@
 
   function screenToRay(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
-    const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    const ny = 1 - ((clientY - rect.top) / Math.max(1, rect.height)) * 2;
+    const [ox, oy] = backdrop ? backdrop.toObjectClient(clientX, clientY, rect) : [clientX, clientY];
+    const nx = ((ox - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    const ny = 1 - ((oy - rect.top) / Math.max(1, rect.height)) * 2;
     const sx = nx * camState.aspect * camState.tanHalfFov;
     const sy = ny * camState.tanHalfFov;
     const rd = normalize3([
@@ -865,9 +883,12 @@
 
   function pickPendulumPart(clientX, clientY, pointerType) {
     const rect = stage.getBoundingClientRect();
-    const px = clientX - rect.left;
-    const py = clientY - rect.top;
-    const pad = pointerType === 'touch' ? 24 : 14;
+    const [ox, oy] = backdrop ? backdrop.toObjectClient(clientX, clientY, rect) : [clientX, clientY];
+    const px = ox - rect.left;
+    const py = oy - rect.top;
+    const objScale = backdrop && backdrop.isActive() ? Math.max(0.4, backdrop.getPose().objScale) : 1;
+    const pad = (pointerType === 'touch' ? 24 : 14) / objScale;
+    const minHit = 24 / objScale;
 
     const jp = jointPositions();
     const [p1sx, p1sy, sc1] = worldToScreen(jp.p1x, jp.p1y, Z_ARM1);
@@ -880,11 +901,11 @@
 
     // Check Front Arm 2 first (since it sits in front at Z = +0.115)
     const hitArm2 = pointToSegDist2D(px, py, t2sx, t2sy, tipsx, tipsy);
-    const radArm2 = Math.max(24, 0.048 * sc2 + pad);
+    const radArm2 = Math.max(minHit, 0.048 * sc2 + pad);
     const distJoint2 = Math.hypot(px - p2sx2, py - p2sy2);
 
     // Touching right on Pivot 2 brass joint drives Arm 1 directly while letting Arm 2 dangle freely
-    if (distJoint2 <= Math.max(24, 0.055 * sc2 + pad * 0.7) && hitArm2.t < 0.28) {
+    if (distJoint2 <= Math.max(minHit, 0.055 * sc2 + pad * 0.7) && hitArm2.t < 0.28) {
       return { mode: 'arm1', grabR: L1 };
     }
     if (hitArm2.dist <= radArm2) {
@@ -895,9 +916,9 @@
 
     // Check Middle Arm 1 (counterweight to Pivot 2, excluding fixed Pivot 1 center pin)
     const hitArm1 = pointToSegDist2D(px, py, cwsx, cwsy, p2sx1, p2sy1);
-    const radArm1 = Math.max(24, 0.072 * sc1 + pad);
+    const radArm1 = Math.max(minHit, 0.072 * sc1 + pad);
     const distPivot1 = Math.hypot(px - p1sx, py - p1sy);
-    if (hitArm1.dist <= radArm1 && distPivot1 > Math.max(14, 0.042 * sc1)) {
+    if (hitArm1.dist <= radArm1 && distPivot1 > Math.max(14 / objScale, 0.042 * sc1)) {
       const localY = -L1_TAIL + hitArm1.t * (L1 + L1_TAIL);
       return { mode: 'arm1', grabR: localY < -0.03 ? -1 : 1 };
     }
@@ -964,6 +985,7 @@
 
   // --- Pointer & Keyboard Interaction ---
   stage.addEventListener('pointerdown', event => {
+    if (backdrop && backdrop.isFraming()) return;
     if (event.button !== undefined && event.button !== 0) return;
     if (activePointer) return;
     ensureAudioUnlocked();
@@ -1015,6 +1037,7 @@
   });
 
   stage.addEventListener('pointermove', event => {
+    if (backdrop && backdrop.isFraming()) return;
     if (event.pointerType === 'mouse' && !activePointer && event.clientY < 68) {
       wakeChrome(3200);
     }
@@ -1081,6 +1104,7 @@
 
   // Capture-phase keyboard handler wakes chrome before Tab focus traversal & drives keyboard controls
   window.addEventListener('keydown', event => {
+    if (backdrop && backdrop.isFraming()) return;
     if (event.key === 'Tab') {
       chrome.classList.remove('is-immersive');
       scheduleChromeHide(4500);
@@ -1142,6 +1166,15 @@
   uniform float uTanHalfFov;
   uniform vec2 uArm1Trig; // (sin(th1), cos(th1))
   uniform vec2 uArm2Trig; // (sin(th2), cos(th2))
+  uniform int uHasBg;
+  uniform sampler2D uBgSharp;
+  uniform sampler2D uBgBlur;
+  uniform float uBgBlurAmt;
+  uniform vec4 uBgUv;
+  uniform vec4 uObjTrans;
+  uniform vec3 uEnvAvg;
+  uniform vec3 uEnvTop;
+  uniform vec3 uEnvBot;
 
   out vec4 fragColor;
 
@@ -1483,24 +1516,45 @@
     return clamp(1.0 - 3.2 * occ, 0.22, 1.0);
   }
 
+  vec3 sampleRealBg(vec2 suv, float extraBlur) {
+    vec2 iuv = clamp(suv * uBgUv.xy + uBgUv.zw, 0.001, 0.999);
+    vec3 s = texture(uBgSharp, iuv).rgb;
+    vec3 b = texture(uBgBlur, iuv).rgb;
+    return mix(s, b, clamp(uBgBlurAmt + extraBlur, 0.0, 1.0));
+  }
+
   vec3 studioEnv(vec3 d) {
     float y = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 col = mix(vec3(0.15, 0.14, 0.135), vec3(0.56, 0.555, 0.54), smoothstep(0.28, 0.78, y));
+    vec3 sky = mix(vec3(0.15, 0.14, 0.135), vec3(0.56, 0.555, 0.54), smoothstep(0.28, 0.78, y));
 
+    vec3 softboxLights = vec3(0.0);
     // Overhead diffused studio softbox
     vec3 topDir = normalize(vec3(-0.18, 0.92, 0.34));
     float topBox = smoothstep(0.76, 0.93, dot(d, topDir));
-    col += vec3(1.55, 1.51, 1.44) * topBox;
+    softboxLights += vec3(1.55, 1.51, 1.44) * topBox;
 
     // Front-left key softbox strip (lights bevels & brushed faces)
     vec3 keyDir = normalize(vec3(-0.56, 0.42, 0.71));
     float keyBox = smoothstep(0.80, 0.95, dot(d, keyDir));
-    col += vec3(1.32, 1.29, 1.24) * keyBox;
+    softboxLights += vec3(1.32, 1.29, 1.24) * keyBox;
 
     // Cool subtle right rim light
     vec3 rimDir = normalize(vec3(0.76, 0.35, 0.54));
     float rimBox = smoothstep(0.84, 0.97, dot(d, rimDir));
-    col += vec3(0.88, 0.93, 1.02) * rimBox;
+    softboxLights += vec3(0.88, 0.93, 1.02) * rimBox;
+
+    if (uHasBg == 1) {
+      float rx = dot(d, uCamRight);
+      float ry = dot(d, uCamUp);
+      vec2 ruv = clamp(vec2(0.5 + 0.44 * rx, 0.5 + 0.44 * ry), 0.02, 0.98);
+      vec2 envUv = clamp(ruv * uBgUv.xy + uBgUv.zw, 0.002, 0.998);
+      vec3 photoSrgb = texture(uBgBlur, envUv).rgb;
+      vec3 photoLin = pow(max(photoSrgb, vec3(0.0)), vec3(2.2)) * 1.18;
+      vec3 neutralSilver = mix(vec3(0.30, 0.31, 0.33), vec3(0.52, 0.54, 0.57), clamp(d.y * 0.5 + 0.5, 0.0, 1.0));
+      return mix(photoLin, neutralSilver, 0.34) + softboxLights * 0.44;
+    }
+
+    vec3 col = sky + softboxLights;
 
     // Studio black negative-fill flags on left/right horizon for high-contrast metal definition
     float negFlag = smoothstep(0.55, 0.88, abs(d.x)) * (1.0 - abs(d.y));
@@ -1532,7 +1586,8 @@
     float spec = pow(max(0.0, dot(n, h)), 42.0) * 0.22;
 
     float amb = 0.44 + 0.24 * max(0.0, n.y);
-    return (albedo * (amb * ao + ndl * 0.82 * shadow) + vec3(1.0, 0.96, 0.90) * spec * shadow);
+    vec3 envAmbient = uHasBg == 1 ? mix(vec3(1.0), clamp(uEnvAvg * 1.55, 0.72, 1.32), 0.26) : vec3(1.0);
+    return (albedo * (amb * ao + ndl * 0.82 * shadow) * envAmbient + vec3(1.0, 0.96, 0.90) * spec * shadow);
   }
 
   vec3 acesTonemap(vec3 x) {
@@ -1545,7 +1600,9 @@
   }
 
   void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+    float objScale = max(0.25, uObjTrans.z);
+    vec2 objFrag = (gl_FragCoord.xy - (vec2(0.5) + uObjTrans.xy) * uRes) / objScale + 0.5 * uRes;
+    vec2 uv = (objFrag - 0.5 * uRes) / uRes.y;
     vec3 ro = uCamPos;
     vec3 rd = normalize(uCamFwd + (uv.x * 2.0 * uTanHalfFov) * uCamRight + (uv.y * 2.0 * uTanHalfFov) * uCamUp);
 
@@ -1728,6 +1785,7 @@
     vec3 col = sweepCol;
     vec3 keyL = normalize(vec3(-0.34, 0.78, 0.52));
     vec3 viewV = -rd;
+    float deskOcc = 1.0;
 
     if (bestMat == MAT_DESK) {
       vec3 hitP = ro + rd * bestT;
@@ -1751,6 +1809,7 @@
       float occ = min(underAO * feetAO, plinthSoftSh) * (0.76 + 0.24 * shUpper);
       float grain = (hash12(floor(hitP.xz * 250.0)) - 0.5) * 0.008;
       float fade = smoothstep(2.1, 6.6, length(hitP.xz));
+      deskOcc = mix(occ, 1.0, fade);
       col = mix((sweepCol + grain) * occ, sweepCol, fade);
     } else if (bestMat != MAT_SKY) {
       vec3 hitP = ro + rd * bestT;
@@ -1778,7 +1837,8 @@
         float ndl = max(0.0, dot(bestN, keyL));
         vec3 hVec = normalize(keyL + viewV);
         float spec = pow(max(0.0, dot(bestN, hVec)), mix(24.0, 72.0, isChamfer)) * mix(0.28, 0.75, isChamfer);
-        col = (baseMetal + micro) * (0.48 * ao + 0.75 * ndl * sh) + refl * mix(0.18, 0.36, isChamfer) * ao + vec3(0.95, 0.97, 1.0) * spec * (0.35 + 0.65 * sh);
+        vec3 roomTint = uHasBg == 1 ? mix(vec3(1.0), clamp(uEnvAvg * 1.55, 0.75, 1.30), 0.25) : vec3(1.0);
+        col = (baseMetal + micro) * roomTint * (0.48 * ao + 0.75 * ndl * sh) + refl * mix(0.18, 0.36, isChamfer) * ao + vec3(0.95, 0.97, 1.0) * spec * (0.35 + 0.65 * sh);
       } else if (bestMat == MAT_ALU1 || bestMat == MAT_ALU2) {
         // Aerospace CNC Brushed Titanium-Silver Aluminum with 45-deg diamond-cut polished chamfer bevels
         vec2 armU = bestMat == MAT_ALU1 ? u1 : u2;
@@ -1815,7 +1875,8 @@
           vec2 q2 = vec2(dot(pAtA2.xy - p2World, n2), dot(pAtA2.xy - p2World, u2));
           float dA2 = sdArm2Profile2D(q2);
           float occ2 = 1.0 - smoothstep(-0.01, 0.035, dA2);
-          envCol = mix(envCol, vec3(0.42, 0.43, 0.45), occ2 * 0.55);
+          vec3 occTint = uHasBg == 1 ? vec3(0.42, 0.43, 0.45) * mix(vec3(1.0), clamp(uEnvAvg * 1.55, 0.75, 1.30), 0.32) : vec3(0.42, 0.43, 0.45);
+          envCol = mix(envCol, occTint, occ2 * 0.55);
         }
 
         // Anisotropic Ward-like specular band + diamond-cut chamfer softbox glint
@@ -1868,11 +1929,24 @@
       }
     }
 
-    // ACES Filmic Tone Mapping + sRGB Gamma + Triangular-PDF (TPDF) Dither (zero concentric banding)
-    col = acesTonemap(col * 1.05);
-    col = pow(col, vec3(1.0 / 2.2));
+    vec3 finalSrgb;
+    if (uHasBg == 1) {
+      // Bypass ACES tonemapping + gamma on real background photo so imported colors never look washed out!
+      vec2 screenUV = gl_FragCoord.xy / uRes;
+      if (bestMat == MAT_SKY) {
+        finalSrgb = sampleRealBg(screenUV, 0.0);
+      } else if (bestMat == MAT_DESK) {
+        vec3 realBg = sampleRealBg(screenUV, 0.0);
+        finalSrgb = realBg * mix(1.0, deskOcc, 0.94);
+      } else {
+        finalSrgb = pow(acesTonemap(col * 1.05), vec3(1.0 / 2.2));
+      }
+    } else {
+      // ACES Filmic Tone Mapping + sRGB Gamma + Triangular-PDF (TPDF) Dither (zero concentric banding)
+      finalSrgb = pow(acesTonemap(col * 1.05), vec3(1.0 / 2.2));
+    }
     float dither = (hash12(gl_FragCoord.xy) - hash12(gl_FragCoord.xy + vec2(17.3, 29.7))) / 255.0;
-    fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+    fragColor = vec4(clamp(finalSrgb + dither, 0.0, 1.0), 1.0);
   }`;
 
   let gl = null;
@@ -1927,7 +2001,16 @@
             uCamFwd: gl.getUniformLocation(prog, 'uCamFwd'),
             uTanHalfFov: gl.getUniformLocation(prog, 'uTanHalfFov'),
             uArm1Trig: gl.getUniformLocation(prog, 'uArm1Trig'),
-            uArm2Trig: gl.getUniformLocation(prog, 'uArm2Trig')
+            uArm2Trig: gl.getUniformLocation(prog, 'uArm2Trig'),
+            uHasBg: gl.getUniformLocation(prog, 'uHasBg'),
+            uBgSharp: gl.getUniformLocation(prog, 'uBgSharp'),
+            uBgBlur: gl.getUniformLocation(prog, 'uBgBlur'),
+            uBgBlurAmt: gl.getUniformLocation(prog, 'uBgBlurAmt'),
+            uBgUv: gl.getUniformLocation(prog, 'uBgUv'),
+            uObjTrans: gl.getUniformLocation(prog, 'uObjTrans'),
+            uEnvAvg: gl.getUniformLocation(prog, 'uEnvAvg'),
+            uEnvTop: gl.getUniformLocation(prog, 'uEnvTop'),
+            uEnvBot: gl.getUniformLocation(prog, 'uEnvBot')
           };
           return;
         }
@@ -1979,6 +2062,22 @@
     gl.uniform1f(glUniforms.uTanHalfFov, camState.tanHalfFov);
     gl.uniform2f(glUniforms.uArm1Trig, Math.sin(theta1), Math.cos(theta1));
     gl.uniform2f(glUniforms.uArm2Trig, Math.sin(theta2), Math.cos(theta2));
+    if (backdrop) {
+      backdrop.bindWebGLTextures(gl, 0, 1);
+      const bu = backdrop.getWebGLUniforms(viewWidth, viewHeight);
+      gl.uniform1i(glUniforms.uHasBg, bu.active);
+      gl.uniform1i(glUniforms.uBgSharp, 0);
+      gl.uniform1i(glUniforms.uBgBlur, 1);
+      gl.uniform1f(glUniforms.uBgBlurAmt, bu.blur);
+      gl.uniform4fv(glUniforms.uBgUv, bu.uvTrans);
+      gl.uniform4fv(glUniforms.uObjTrans, bu.objTrans);
+      gl.uniform3fv(glUniforms.uEnvAvg, bu.envAvg);
+      gl.uniform3fv(glUniforms.uEnvTop, bu.envTop);
+      gl.uniform3fv(glUniforms.uEnvBot, bu.envBot);
+    } else {
+      gl.uniform1i(glUniforms.uHasBg, 0);
+      gl.uniform4f(glUniforms.uObjTrans, 0, 0, 1, 0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -2014,14 +2113,22 @@
     c.save();
     c.scale(pixelRatio, pixelRatio);
 
-    const bgGrad = c.createRadialGradient(
-      viewWidth * 0.48, viewHeight * 0.44, viewHeight * 0.06,
-      viewWidth * 0.5, viewHeight * 0.5, Math.max(viewWidth, viewHeight) * 0.76
-    );
-    bgGrad.addColorStop(0, '#dad4ca');
-    bgGrad.addColorStop(1, '#a39d93');
-    c.fillStyle = bgGrad;
-    c.fillRect(0, 0, viewWidth, viewHeight);
+    const hasRealBg = Boolean(backdrop && backdrop.draw2DBackground(c, viewWidth, viewHeight, false));
+    if (!hasRealBg) {
+      const bgGrad = c.createRadialGradient(
+        viewWidth * 0.48, viewHeight * 0.44, viewHeight * 0.06,
+        viewWidth * 0.5, viewHeight * 0.5, Math.max(viewWidth, viewHeight) * 0.76
+      );
+      bgGrad.addColorStop(0, '#dad4ca');
+      bgGrad.addColorStop(1, '#a39d93');
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, viewWidth, viewHeight);
+    } else {
+      const pose = backdrop.getPose();
+      c.translate(viewWidth * (0.5 + pose.objX), viewHeight * (0.5 + pose.objY));
+      c.scale(pose.objScale, pose.objScale);
+      c.translate(-viewWidth * 0.5, -viewHeight * 0.5);
+    }
 
     const jp = jointPositions();
 
