@@ -6,6 +6,34 @@
   const soundStorageKey = 'chaos-pendulum.sound';
 
   const stage = el('stage');
+  let __swGLCache = null;
+  let __swPaceId = 0;
+  function __isSwGL() {
+    if (__swGLCache !== null) return __swGLCache;
+    try {
+      const c = document.createElement('canvas');
+      const g = c.getContext('webgl2') || c.getContext('webgl');
+      if (!g) { __swGLCache = true; return true; }
+      const dbg = g.getExtension('WEBGL_debug_renderer_info');
+      const r = String((dbg && g.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || g.getParameter(g.RENDERER) || '');
+      const lose = g.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      __swGLCache = /swiftshader|subzero|llvmpipe|software|basic render|warp/i.test(r);
+    } catch { __swGLCache = false; }
+    return __swGLCache;
+  }
+  function __scheduleNextTick(fn) {
+    if (__isSwGL()) {
+      if (!__swPaceId) {
+        __swPaceId = setTimeout(() => {
+          __swPaceId = 0;
+          if (!document.hidden && document.visibilityState !== 'hidden' && !rafId) rafId = requestAnimationFrame(fn);
+        }, 28);
+      }
+      return 0;
+    }
+    return requestAnimationFrame(fn);
+  }
   const chrome = el('chrome');
   const language = el('language');
   const dialog = el('helpDialog');
@@ -158,7 +186,9 @@
       if (canAutoHideChrome()) chrome.classList.add('is-immersive');
     }, delayMs);
   }
+  let stageWakeSuppressUntil = 0;
   function wakeChrome(delayMs = 3200) {
+    if (chrome.classList.contains('is-immersive')) stageWakeSuppressUntil = performance.now() + 140;
     chrome.classList.remove('is-immersive');
     scheduleChromeHide(delayMs);
   }
@@ -171,13 +201,31 @@
     scheduleChromeHide(3000);
   });
 
-  el('help').onclick = () => {
+  const helpEl = el('help');
+  helpEl.addEventListener('pointerdown', () => {
+    helpEl.dataset.pointerOpen = '1';
+    clearTimeout(chromeTimer);
+    chrome.classList.remove('is-immersive');
+  });
+  helpEl.onclick = e => {
+    if (e && e.detail > 0 && helpEl.dataset.pointerOpen !== '1' && performance.now() < stageWakeSuppressUntil) {
+      return;
+    }
     clearTimeout(chromeTimer);
     chrome.classList.remove('is-immersive');
     dialog.showModal();
+    if (helpEl.dataset.pointerOpen === '1') {
+      delete helpEl.dataset.pointerOpen;
+      helpEl.blur();
+    }
   };
 
   dialog.addEventListener('close', () => {
+    if (document.activeElement === helpEl) helpEl.blur();
+    queueMicrotask(() => {
+      if (document.activeElement === helpEl) helpEl.blur();
+      scheduleChromeHide(2600);
+    });
     scheduleChromeHide(2600);
     requestFrame();
   });
@@ -2037,7 +2085,7 @@
   function resizeStage() {
     viewWidth = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
     viewHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800);
-    const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rawDpr = __isSwGL() ? Math.min(1, 960 / Math.max(1, viewWidth, viewHeight)) : Math.min(window.devicePixelRatio || 1, 2);
     // Strict <= 8.0 MP budget (well below 16.7 MP R186 limit)
     const maxScale = Math.sqrt(8_000_000 / (viewWidth * viewHeight));
     pixelRatio = Math.min(rawDpr, maxScale);
@@ -2263,7 +2311,7 @@
     drawScene();
 
     if (isMotionActive()) {
-      rafId = requestAnimationFrame(tick);
+      rafId = __scheduleNextTick(tick);
     } else {
       lastFrameMs = 0;
       scheduleAudioIdleSuspend();
